@@ -1,0 +1,10 @@
+Input rmat: 262144 vertices, 7611674 directed edges (avg degree 29.0, max degree 25165)
+CPU BFS:    21.20 ms, 5 levels, 174050 vertices reached
+GPU BFS:    19.50 ms, 5 levels
+Result: PASS   speedup 1.09x, GPU 390.4 MTEPS
+LEVEL 0 launch 1 frontier 1
+LEVEL 1 launch 2 frontier 25165
+LEVEL 2 launch 3 frontier 140788
+LEVEL 3 launch 4 frontier 8061
+LEVEL 4 launch 5 frontier 35
+MAXFRONTIER launch 3 level 2 frontier 140788

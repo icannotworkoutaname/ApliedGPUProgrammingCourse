@@ -102,16 +102,19 @@ and Breadth-First Search on the GPU}
 Question & GPU and system & CUDA and profilers & Purpose \\
 \midrule
 Q1 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1, Nsight Compute 2024.3.2 & Correctness, timing and profiling \\
+Q3 & Google Colab Tesla T4 (CC 7.5, 15 GB), Linux VM & CUDA 13.0 (driver 580.82.07), Nsight Compute 2025.3.1 & Correctness, timing and profiling \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Kernel times in Q1 are GPU-side durations from Nsight Systems, taken as the median of 51 launches (one warm-up and 50 timed runs). As in Assignment 2 we did not use CUDA events for the comparison: under WSL2 the event time of a single launch of a few microseconds mostly measures launch overhead and changes a lot from run to run.
 
+Kernel times in Q3 are CUDA event times around the level-synchronous loop, including the per-level \texttt{cudaMemset}, kernel launch and device-to-host copy of \texttt{changed}. We measured them inside the Colab VM, as the median of 10 runs.
+
 % =====================================================================
 \clearpage
-\section*{Question 1 --- Shared Memory and Atomics}
-\tocentry{Question 1 --- Shared Memory and Atomics}
+\section*{Question 1: Shared Memory and Atomics}
+\tocentry{Question 1: Shared Memory and Atomics}
 
 \texttt{Q1/histogram.cu} completes the course template. The input has \(N\) values in \([0,4095]\) from one of two distributions: uniform, or normal with mean 2048 and standard deviation 512 (values outside the range are drawn again). The random seed is fixed. The program compares all 4096 GPU bins with a CPU reference.
 
@@ -130,7 +133,7 @@ v0 uses one global atomic per element and no shared memory. v1 adds a private hi
 
 v2 merges only the non-empty bins. For \(N\ge102{,}400\) it is 20--33\% faster than v1. Each block still clears 4096 counters.
 
-v3 gives the largest gain. It launches only as many blocks as can be resident at the same time, 150 on our GPU (question 4), and a grid-stride loop covers the rest of the input. The cost of clearing and merging is then paid 150 times. For \(N=10{,}240{,}000\), v3 takes 138\,\(\mu\)s. It is 6.3--6.5 times as fast as v2, and 4.2 (uniform) and 11.9 (normal) times as fast as v0.
+v3 gives the largest gain. It launches only as many blocks as can be resident at the same time, 150 on our GPU (question 4), and a grid-stride loop covers the rest of the input. The kernel then clears and merges its private histogram only 150 times. For \(N=10{,}240{,}000\), v3 takes 138\,\(\mu\)s. It is 6.3--6.5 times as fast as v2, and 4.2 (uniform) and 11.9 (normal) times as fast as v0.
 
 v4 reads four values with one \texttt{uint4} load. For \(N\ge1{,}024{,}000\) it is only 2--4\% faster than v3, because most of the time goes into the shared-memory atomics. We kept v3 as the final kernel since it is simpler.
 
@@ -154,7 +157,7 @@ The program prints these counts in the line \texttt{Ops} (Figure~\ref{fig:q1-out
 Each input element is one shared-memory atomic. The merge step adds \(A\) global atomics, one per block and non-empty private bin, and the convert kernel uses none. In total there are \(N+A\) atomics. For \(N=1{,}024{,}000\) this is \(1{,}024{,}000+498{,}516=1{,}522{,}516\) for uniform input and \(1{,}024{,}000+311{,}915=1{,}335{,}915\) for normal input. \(A\) depends on the data and is at most \(\min(N, 4096\,G)\) for \(G\) blocks. It is smaller for normal input, because each block touches fewer distinct bins.
 
 \subsection*{4. Shared memory}
-Each block of the histogram kernel uses \(4096\times4\,\text{B}=16\,\text{KB}\) of dynamic shared memory for its private histogram, plus 1\,KB that the driver reserves. The convert kernel uses none. The shared memory configuration of an SM is 102.4\,KB (102,400 bytes). Six blocks would need \(6\times(16{,}384+1{,}024)=104{,}448\) bytes, so at most 5 blocks fit on an SM. This is why the grid is capped at \(30\times5=150\) blocks.
+Each block of the histogram kernel uses \(4096\times4\,\text{B}=16\,\text{KB}\) of dynamic shared memory for its private histogram, plus 1\,KB that the driver reserves. The convert kernel uses none. The shared memory configuration of an SM is 102.4\,KB (102,400 bytes). Six blocks would need \(6\times(16{,}384+1{,}024)=104{,}448\) bytes, so at most 5 blocks fit on an SM. This is why we cap the grid at \(30\times5=150\) blocks.
 
 \subsection*{5. Value distribution, collisions and contention}
 Atomics on the same address are executed one after the other, so threads that update the same bin at the same time wait for each other. Inside a warp this is rare for both of our distributions: the expected number of equal pairs among 32 values is 0.12 for uniform input and 0.27 for normal input. The shared-memory versions therefore run equally fast for both inputs.
@@ -197,5 +200,106 @@ Figures~\ref{fig:q1-hist-uniform} and \ref{fig:q1-hist-normal} show the histogra
 Nsight Compute reports a Shared Memory Configuration Size of 102.40\,KB and an Achieved Occupancy of 16.48\% (Figure~\ref{fig:q1-ncu}). The theoretical occupancy is 83.33\%, since 5 blocks of 8 warps give 40 of the 48 warps per SM. The grid has only 4 blocks, so 4 of the 30 SMs are busy and the others are idle. Each thread counts one element but runs 16 iterations to clear the private histogram and 16 to merge it.
 
 As an optimization, for small inputs we would skip the private histogram and use global atomics directly, as in v0, which took 1.4\,\(\mu\)s where v3 took 3.1\,\(\mu\)s. The host can choose the kernel from \(N\): v0 below about \(10^5\) elements and v3 above.
+
+% =====================================================================
+\clearpage
+\section*{Question 3: BFS with Sparse Representation}
+\tocentry{Question 3: BFS with Sparse Representation}
+
+\subsection*{1. Completed kernel and output}
+\texttt{Q3/bfs.cu} implements level-synchronous BFS on the CSR graph. Each launch assigns one thread to each vertex, with 256 threads per block and \(\lceil V/256\rceil\) blocks. A thread continues only when \texttt{level[v] == curLevel}. It walks the neighbours in \texttt{colIdx[rowPtr[v] .. rowPtr[v + 1] - 1]}. If \texttt{level[u] == -1}, it writes \texttt{curLevel + 1} to \texttt{level[u]} and sets \texttt{changed} to 1.
+
+The host runs one launch per level. Before each launch it clears \texttt{changed} with \texttt{cudaMemset}; after the kernel it copies the flag to the host with \texttt{cudaMemcpy}. The loop stops when no vertex was discovered. The CUDA events enclose this whole loop, and the final level array is compared with the CPU reference.
+
+Figure~\ref{fig:q3-output} shows the captured single-run output. Both inputs pass the CPU/GPU comparison.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.96\textwidth]{Q3/results/screenshots/q3_output_grid.png}\\[4pt]
+\includegraphics[width=0.96\textwidth]{Q3/results/screenshots/q3_output_rmat.png}
+\caption{Captured output of \texttt{./bfs grid} (top) and \texttt{./bfs rmat} (bottom) from the Colab Tesla T4 run.}
+\label{fig:q3-output}
+\end{figure}
+
+\subsection*{2. Why no atomic operations are needed}
+Within one launch, every thread that discovers the same unvisited vertex \(u\) writes the identical value \texttt{curLevel + 1}, because \texttt{curLevel} is uniform for the launch. The global stores to \texttt{level[u]} are aligned 4-byte stores of an \texttt{int}, so a store is not torn. Racing stores of the same value therefore leave the correct level at \(u\).
+
+The global \texttt{changed} flag only changes from 0 to 1, and every thread that writes it writes 1. The host copies this flag after the kernel and before the next launch, so launches are separated by a host round trip. A level written during a launch is read only by the \(-1\) test in that same launch; the next launch expands the newly discovered vertices.
+
+The correctness argument assumes that all writes in one launch carry the same value. If different levels could be written to the same vertex within a launch, an \texttt{atomicCAS} would be needed to select or preserve the correct level.
+
+\subsection*{3. Median CPU and GPU times}
+Table~\ref{tab:q3-timing} gives the median of 10 runs for each input. Speedup is CPU time divided by GPU time, and MTEPS is the number of directed edges divided by the GPU time in milliseconds and by \(10^3\).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Median CPU and GPU BFS times over 10 runs on the Colab Tesla T4.}
+\label{tab:q3-timing}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Input & \(V\) & \(E\) & Levels & CPU (ms) & GPU (ms) & Speedup & MTEPS \\
+\midrule
+\texttt{grid} & 1{,}048{,}576 & 4{,}190{,}208 & 2047 & 67.81 & 102.41 & 0.66\(\times\) & 40.9 \\
+\texttt{rmat} & 262{,}144 & 7{,}611{,}674 & 5 & 21.06 & 16.24 & 1.30\(\times\) & 468.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The CPU is faster for \texttt{grid}: 67.81\,ms against 102.41\,ms on the GPU. This graph has 2047 levels, while its largest frontier contains only 1024 of the 1{,}048{,}576 vertices. Every level still launches 4096 blocks to scan the level array, clears \texttt{changed}, and copies the flag back to the host. The 2047 launches and their synchronisations dominate the GPU time.
+
+The GPU is faster for \texttt{rmat}: 16.24\,ms against 21.06\,ms on the CPU, a speedup of 1.30\(\times\). It has 5 levels and 7{,}611{,}674 directed edges. The largest frontier contains 140{,}788 vertices, so five launches amortise the host overhead over much more edge work.
+
+\subsection*{4. Profiled launches and profiling steps}
+The verbose files \texttt{results/levels\_grid.txt} and \texttt{results/levels\_rmat.txt} list the frontier size at every level and end with a \texttt{MAXFRONTIER} line. I profiled the launch that expands the largest frontier, since an early or late launch is almost empty. For \texttt{grid}, this is launch 1024 at level 1023 with 1024 frontier vertices. For \texttt{rmat}, it is launch 3 at level 2 with 140{,}788 frontier vertices.
+
+The profiling steps were:
+\begin{enumerate}[leftmargin=*]
+\item Build with \texttt{nvcc -O3 -lineinfo -arch=sm\_75 bfs.cu -o bfs}.
+\item Run each input once with \texttt{-v} to enumerate the level launches and select the \texttt{MAXFRONTIER} launch. A single run keeps the Nsight Compute launch indices aligned with the printed launch numbers.
+\item Profile one \texttt{bfsLevelKernel} launch with the six assignment metrics:
+\end{enumerate}
+\begin{verbatim}
+ncu --kernel-name bfsLevelKernel --launch-skip <k-1> --launch-count 1 \
+    --metrics gpu__time_duration.sum,dram__bytes_read.sum,\
+dram__throughput.avg.pct_of_peak_sustained_elapsed,\
+l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum,\
+l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum,\
+lts__t_sector_hit_rate.pct ./bfs <input>
+\end{verbatim}
+The skip is 1023 for \texttt{grid} and 2 for \texttt{rmat}. Colab does not support clock control, so these runs did not use \texttt{--clock-control none}; that option is only needed on the restricted school GPU. A second pass adds \texttt{--csv} and writes \texttt{results/ncu\_grid.csv} and \texttt{results/ncu\_rmat.csv}.
+
+\subsection*{5. Memory profiling and optimization opportunities}
+Table~\ref{tab:q3-metrics} contains the requested Nsight Compute metrics, with DRAM sizes in decimal MB. Global load sectors per request is \texttt{l1tex\_\_t\_sectors\_pipe\_lsu\_}\allowbreak\texttt{mem\_global\_op\_ld.sum} divided by \texttt{l1tex\_\_t\_requests\_}\allowbreak\texttt{pipe\_lsu\_mem\_global\_op\_ld.sum}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Nsight Compute metrics for the selected \texttt{bfsLevelKernel} launch.}
+\label{tab:q3-metrics}
+\begin{tabularx}{\textwidth}{@{}Yrr@{}}
+\toprule
+Metric & \texttt{grid} & \texttt{rmat} \\
+\midrule
+Kernel duration (\texttt{gpu\_\_time\_duration.sum}) & 44.416\,\(\mu\)s & 592.672\,\(\mu\)s \\
+DRAM bytes read (\texttt{dram\_\_bytes\_read.sum}) & \shortstack{5.11 MB\\(5{,}112{,}032 bytes)} & \shortstack{18.17 MB\\(18{,}173{,}440 bytes)} \\
+DRAM throughput \% of peak\newline(\texttt{dram\_\_throughput.avg.}\newline\texttt{pct\_of\_peak\_sustained\_elapsed}) & 45.94\% & 10.45\% \\
+Global load sectors per request & 3.221 & 4.190 \\
+L2 hit rate (\texttt{lts\_\_t\_sector\_hit\_rate.pct}) & 4.66\% & 88.78\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The profile suggests four changes:
+
+\begin{itemize}[leftmargin=*]
+\item On \texttt{grid} the profiled launch scans all 1{,}048{,}576 vertices although only 1024 are on the frontier. It reads 5{,}112{,}032 bytes from DRAM and hits L2 on 4.66\% of sectors. A compact frontier queue or worklist would launch threads only for active vertices and stop scanning the whole \texttt{level} array at every level.
+
+\item Both inputs need more than one sector per global load request, 3.221 on \texttt{grid} and 4.190 on \texttt{rmat}, because the neighbour and level accesses scatter across cache sectors. Loading through the read-only path with \texttt{\_\_ldg} and reordering the graph so that neighbouring threads read nearby addresses would improve locality.
+
+\item On \texttt{rmat} one thread can loop over 25{,}165 neighbours while the rest of its warp may have little to do, since the maximum degree is 25{,}165 against an average of 29.0. The selected launch takes 592.672\,\(\mu\)s at 10.45\% DRAM throughput, which fits a kernel limited by latency and divergence. Expanding high-degree vertices cooperatively across a warp or a block would spread that work over more threads.
+
+\item On \texttt{grid} the 2047 launches and their host round trips dominate: 102.41\,ms on the GPU against 67.81\,ms on the CPU. A persistent kernel or level fusion would remove the per-level round trip, and direction-optimising bottom-up steps suit the levels where the frontier is much smaller than the unvisited set.
+\end{itemize}
 
 \end{document}

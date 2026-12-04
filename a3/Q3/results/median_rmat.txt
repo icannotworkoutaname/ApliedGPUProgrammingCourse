@@ -1,0 +1,7 @@
+Input rmat: 262144 vertices, 7611674 directed edges (avg degree 29.0, max degree 25165)
+CPU BFS:    21.06 ms, 5 levels, 174050 vertices reached
+GPU BFS:    16.24 ms, 5 levels
+Result: PASS   speedup 1.30x, GPU 468.8 MTEPS
+(median over 10 runs: CPU = 21.06 ms, GPU = 16.24 ms)
+CPU times: 17.51 18.39 19.12 20.35 20.50 21.61 22.33 22.79 23.72 32.68
+GPU times: 15.84 15.99 16.01 16.03 16.06 16.42 16.42 16.43 16.45 20.55

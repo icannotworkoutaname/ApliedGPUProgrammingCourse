@@ -1,0 +1,13 @@
+==PROF== Connected to process 3317 (/content/Q3/bfs)
+Input grid: 1048576 vertices, 4190208 directed edges (avg degree 4.0, max degree 4)
+CPU BFS:    59.67 ms, 2047 levels, 1048576 vertices reached
+GPU BFS:  1685.63 ms, 2047 levels
+Result: PASS   speedup 0.04x, GPU 2.5 MTEPS
+==PROF== Disconnected from process 3317
+"ID","Process ID","Process Name","Host Name","Kernel Name","Context","Stream","Block Size","Grid Size","Device","CC","Section Name","Metric Name","Metric Unit","Metric Value"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","dram__bytes_read.sum","byte","5,112,032"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","dram__throughput.avg.pct_of_peak_sustained_elapsed","%","45.94"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","gpu__time_duration.sum","ns","44,416"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum","","44,253"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum","sector","142,528"
+"0","3317","bfs","127.0.0.1","bfsLevelKernel(const int *, const int *, int *, int, int, int *)","1","7","(256, 1, 1)","(4096, 1, 1)","0","7.5","Command line profiler metrics","lts__t_sector_hit_rate.pct","%","4.66"

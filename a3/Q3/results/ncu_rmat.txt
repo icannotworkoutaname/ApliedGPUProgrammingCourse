@@ -1,0 +1,21 @@
+==PROF== Connected to process 3369 (/content/Q3/bfs)
+==PROF== Profiling "bfsLevelKernel": 0%....50%....100% - 3 passes
+Input rmat: 262144 vertices, 7611674 directed edges (avg degree 29.0, max degree 25165)
+CPU BFS:    29.02 ms, 5 levels, 174050 vertices reached
+GPU BFS:  1060.97 ms, 5 levels
+Result: PASS   speedup 0.03x, GPU 7.2 MTEPS
+==PROF== Disconnected from process 3369
+[3369] bfs@127.0.0.1
+  bfsLevelKernel(const int *, const int *, int *, int, int, int *) (1024, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 7.5
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                     Mbyte        18.08
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %        10.44
+    gpu__time_duration.sum                                      us       597.98
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                     907,092
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum          sector    3,801,417
+    lts__t_sector_hit_rate.pct                                   %        88.52
+    -------------------------------------------------- ----------- ------------
+

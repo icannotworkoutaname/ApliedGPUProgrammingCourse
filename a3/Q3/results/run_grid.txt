@@ -1,0 +1,4 @@
+Input grid: 1048576 vertices, 4190208 directed edges (avg degree 4.0, max degree 4)
+CPU BFS:    64.24 ms, 2047 levels, 1048576 vertices reached
+GPU BFS:    97.47 ms, 2047 levels
+Result: PASS   speedup 0.66x, GPU 43.0 MTEPS

@@ -1,0 +1,3 @@
+input,launch,duration_us,dram_bytes_read,dram_bytes_read_unit,dram_throughput_pct,load_sectors_per_request,l2_hit_rate_pct
+grid,1024,44.416,5112032,byte,45.94,3.221,4.66
+rmat,3,592.672,18173440,byte,10.45,4.190,88.78

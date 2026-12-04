@@ -15,6 +15,14 @@ Q1/                       Histogram with shared memory and atomics
     run_local.sh          builds, runs and profiles everything used in the report
     plot_histograms.py    histogram bar charts and the kernel version chart
     results/              output of run_local.sh
+Q3/                       Breadth-first search with a sparse CSR representation
+    graph.h               fixed graph inputs and the CPU reference BFS
+    bfs.cu                the completed course template
+    bfs_template.cu       pristine course skeleton
+    run_colab.sh          builds, runs and profiles everything used in the report
+    make_figures.py       renders the captured BFS output as terminal images
+    results/              captured runs, medians, frontiers and profiler output
+        screenshots/      terminal images used in the report
 ```
 
 ---
@@ -102,3 +110,86 @@ nvcc -O3 -lineinfo -arch=sm_86 histogram.cu -o histogram
 ./histogram 1024000 -v 0                      # global atomics only
 python3 plot_histograms.py results            # redraw the figures from results/
 ```
+
+---
+
+## Question 3: BFS with Sparse Representation
+
+### What the code does
+
+`Q3/bfs.cu` completes the course template for level-synchronous BFS on a CSR graph. Each kernel
+launch assigns one thread to each vertex, with 256 threads per block and `ceil(V / 256)` blocks. A
+thread expands its neighbours only when its vertex is on the current frontier. An unvisited neighbour
+receives `curLevel + 1`, and a global `changed` flag records whether the level discovered anything.
+
+No atomic operations are needed. Threads that discover the same unvisited vertex in one launch write
+the same level, aligned 4-byte stores are not torn, and every write to `changed` writes 1. The host
+clears `changed`, launches one kernel per level, and copies the flag back before deciding whether to
+continue. The final GPU levels are compared with the CPU reference in `graph.h`.
+
+```
+./bfs <grid|rmat> [runs] [-v]
+```
+
+- `grid` is a 1024 by 1024 grid graph; `rmat` is the fixed R-MAT graph from `graph.h`.
+- `runs` is the number of timed CPU/GPU repetitions, default 1. The program prints the median.
+- `-v` prints the frontier size at every level and the `MAXFRONTIER` launch used for profiling.
+- GPU time is measured with CUDA events around the complete level loop, including the per-level
+  `cudaMemset`, kernel launch and device-to-host copy of `changed`.
+
+### Environment
+
+The captured results come from a Google Colab Tesla T4 (compute capability 7.5, 15 GB) with CUDA
+13.0, driver 580.82.07 and Nsight Compute 2025.3.1. The binary is built for `sm_75`. Colab does not
+support Nsight Compute clock control, so the Colab commands do not pass `--clock-control none`.
+
+### How to reproduce
+
+Start a T4 session and transfer the sources with the `colab` CLI:
+
+```bash
+colab new -s q3 --gpu T4
+colab exec -s q3                     # python: os.makedirs("/content/Q3/results", exist_ok=True)
+colab upload -s q3 graph.h      /content/Q3/graph.h
+colab upload -s q3 bfs.cu       /content/Q3/bfs.cu
+colab upload -s q3 run_colab.sh /content/Q3/run_colab.sh
+colab exec -s q3 --timeout 600        # python: subprocess.run("cd /content/Q3 && bash run_colab.sh", shell=True)
+colab download -s q3 /content/Q3/results/<file> results/<file>
+```
+
+`colab exec` has a 30 s default silence timeout, so pass `--timeout` (or start the script with
+`nohup` and poll `run.log`) for the profiling part.
+
+The script builds `bfs`, captures the two single runs and the verbose frontier runs, measures
+10-run medians, selects the largest-frontier launch for each input, and profiles one
+`bfsLevelKernel` launch with Nsight Compute. It then repeats each profile with `--csv` and parses
+`results/metrics.csv`.
+
+On a school GPU that requires clock control, run the same script as
+`cd /content/Q3 && NCU_CLOCK_CONTROL=none bash run_colab.sh`.
+
+The report figures are rendered from the captured output:
+
+```bash
+python3 make_figures.py
+```
+
+This script needs Python 3, `ffmpeg` with the `drawtext` filter, and a monospace font. It reads
+`results/run_grid.txt` and `results/run_rmat.txt` and writes the two PNGs under
+`results/screenshots/`.
+
+### Results
+
+`Q3/results/` contains:
+
+- `environment.txt`: `nvidia-smi`, `nvcc --version` and `ncu --version` output
+- `run_grid.txt`, `run_rmat.txt`: single-run output used for the report figures
+- `median_grid.txt`, `median_rmat.txt`: 10-run CPU/GPU times and medians
+- `levels_grid.txt`, `levels_rmat.txt`: per-level frontier sizes from the CPU reference, plus the
+  `MAXFRONTIER launch ...` line used to pick the profiled launch (launch 1024 for `grid` and launch 3
+  for `rmat`)
+- `ncu_grid.txt`, `ncu_rmat.txt`: human-readable Nsight Compute reports for the selected launches
+- `ncu_grid.csv`, `ncu_rmat.csv`: raw CSV output from the second profiling passes
+- `metrics.csv`: parsed duration, DRAM bytes and throughput, load sectors per request, and L2 hit rate
+- `screenshots/q3_output_grid.png`, `screenshots/q3_output_rmat.png`: terminal-style renderings of the
+  two captured single-run outputs
