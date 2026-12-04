@@ -1,1 +1,8 @@
 *.sh text eol=lf
+# Preserve the exact source bytes staged by the executed Colab notebooks.
+Q2/hw3_reduction_template.cu -text whitespace=trailing-space,space-before-tab,cr-at-eol
+Bonus/gemm_wmma.cu text eol=lf
+Q2/results/*.csv text eol=lf
+# Nsight pads its human-readable export with spaces.
+Q2/results/ncu.txt text eol=lf -whitespace
+Bonus/results/*.csv text eol=lf

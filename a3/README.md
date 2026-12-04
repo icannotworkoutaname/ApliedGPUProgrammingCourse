@@ -2,7 +2,7 @@
 
 Members: Yuanyu Zhang, Hongen Wang, Xinyang Li
 
-Code and steps to reproduce the answers of HW3. `report.tex` is the source of the report (`HW3_Group40.pdf`).
+The [group report](HW3_Group40.pdf) covers histogram, reduction, breadth-first search and the Tensor Core bonus. To rebuild it from this directory, run `latexmk -pdf -jobname=HW3_Group40 report.tex`. Run `latexmk -c -jobname=HW3_Group40 report.tex` afterwards to remove the auxiliary files and keep the PDF. [LaTeX source](report.tex)
 
 ## Layout
 
@@ -15,6 +15,11 @@ Q1/                       Histogram with shared memory and atomics
     run_local.sh          builds, runs and profiles everything used in the report
     plot_histograms.py    histogram bar charts and the kernel version chart
     results/              output of run_local.sh
+Q2/                       Sum reduction with global atomics and a shared tree
+    hw3_reduction_template.cu  CPU reference and both CUDA kernels
+    hw3_Q2.ipynb          executed Colab notebook, chart and Nsight profile
+    sync_results.py       copies the saved notebook export into results/
+    results/              raw timings, kernel medians, bar chart and profile
 Q3/                       Breadth-first search with a sparse CSR representation
     graph.h               fixed graph inputs and the CPU reference BFS
     bfs.cu                the completed course template
@@ -23,6 +28,10 @@ Q3/                       Breadth-first search with a sparse CSR representation
     make_figures.py       renders the captured BFS output as terminal images
     results/              captured runs, medians, frontiers and profiler output
         screenshots/      terminal images used in the report
+Bonus/                    Tensor Core matrix multiplication
+    gemm_wmma.cu          tiled FP64 baseline, input conversion and WMMA kernel
+    hw3_Bonus.ipynb       executed Colab notebook with validation and timing
+    results/              exported five-case benchmark CSV
 ```
 
 ---
@@ -113,6 +122,21 @@ python3 plot_histograms.py results            # redraw the figures from results/
 
 ---
 
+## Question 2: Sum Reduction
+
+Open the [Q2 notebook](Q2/hw3_Q2.ipynb) on a Colab GPU and select **Run All**. The notebook stages and compiles the [completed course template](Q2/hw3_reduction_template.cu). Change `N` in the correctness cell for a custom length. The fixed sweep runs both kernels on ten lengths from 512 to 262,144, with one warm-up and five measurements per kernel and length.
+
+The CPU draws FP32 values in `[0,1)` and sums them in FP64. The baseline uses one global atomic per element. The optimized version uses a 256-element FP32 shared array and one global FP64 atomic per block. The saved run checks both kernels on a partial block and at lengths 0, 1, 255, 256 and 257.
+
+At 262,144 elements on the Tesla T4, the shared kernel took **12.800 µs**, compared with **524.800 µs** for the atomic baseline. The CPU took **756.318 µs** and the full GPU path took **362.441 µs**. This gives **59.09×** over the CPU for the kernel alone and **2.09×** including input transfer, reset, launch and result readback. Nsight Compute measured **32,768 bytes of shared memory configured per SM** and **85.05% achieved occupancy**.
+
+Run the final export cell and save the notebook. The workspace task **Q2: Sync saved Colab results** copies the five exported files into `Q2/results/`. To extract them directly from a saved notebook, run `python Q2/sync_results.py` from `a3/`.
+
+The notebook also preserves an earlier four-kernel experiment in a folded appendix. Its shuffle and two-input timings are discussed separately in the report.
+
+- Individual measurements, with CPU and GPU sums and all three timing scopes, are in [timings.csv](Q2/results/timings.csv). The [kernel medians](Q2/results/kernel_medians.csv) compare the two GPU kernels.
+- The [bar chart](Q2/results/cpu_gpu_times.png) is the figure used in the report. The [Nsight log](Q2/results/ncu.txt) and [profile metrics](Q2/results/profile_metrics.csv) cover the largest shared-tree launch.
+
 ## Question 3: BFS with Sparse Representation
 
 ### What the code does
@@ -193,3 +217,11 @@ This script needs Python 3, `ffmpeg` with the `drawtext` filter, and a monospace
 - `metrics.csv`: parsed duration, DRAM bytes and throughput, load sectors per request, and L2 hit rate
 - `screenshots/q3_output_grid.png`, `screenshots/q3_output_rmat.png`: terminal-style renderings of the
   two captured single-run outputs
+
+## Bonus: Tensor Core Matrix Multiplication
+
+Open the [Bonus notebook](Bonus/hw3_Bonus.ipynb) on a Colab T4 GPU and select **Run All**. It stages and builds [gemm_wmma.cu](Bonus/gemm_wmma.cu). Change `M, K, N` to multiply an `M × K` matrix by a `K × N` matrix. Both paths use the same zero-padded inputs and a full CPU FP64 reference.
+
+The tiled FP64 baseline uses one thread per output element. For `wmma_gemm()`, `convert_to_half()` first rounds the FP64 inputs to FP16. One warp loads two fragments with `load_matrix_sync`, multiplies and accumulates into FP32 with `mma_sync`, and writes a 16 × 16 output tile with `store_matrix_sync`.
+
+All five cases passed, including the 19 × 37 × 23 rectangle. At 512 × 512 × 512, the baseline took **1.104211 ms** and WMMA took **0.081101 ms**, a **13.62×** kernel speedup. Timing covers ten launches after warm-up and excludes input conversion. The final notebook cell exports the CSV for download. The [saved results](Bonus/results/wmma_results.csv) include both times, maximum absolute errors, validation status and speedup for every case.

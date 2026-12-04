@@ -1,0 +1,4 @@
+metric,value,unit
+Shared Memory Configuration Size,32768,byte
+Achieved Occupancy,85.05,%
+Theoretical Occupancy,100,%

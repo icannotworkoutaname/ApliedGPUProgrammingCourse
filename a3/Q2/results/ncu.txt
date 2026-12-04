@@ -1,0 +1,53 @@
+==PROF== Connected to process 5967 (/content/reduction_q2/hw3_reduction_template)
+==PROF== Profiling "reduction_kernel": 0%....50%....100% - 1 pass
+n,variant,cpu_sum,gpu_sum,cpu_us,kernel_us,total_us
+262144,shared,131052.1545692058,131052.1545791626,891.2619999999999,863250.48828125,863655.254
+262144,shared,131052.1545692058,131052.1545791626,831.891,163.4880006313324,508.722
+262144,shared,131052.1545692058,131052.1545791626,951.288,260.4160010814667,634.931
+262144,shared,131052.1545692058,131052.1545791626,844.987,347.4879860877991,712.3680000000001
+262144,shared,131052.1545692058,131052.1545791626,928.7910000000001,224.3199944496155,558.749
+==PROF== Disconnected from process 5967
+[5967] hw3_reduction_template@127.0.0.1
+  reduction_kernel(const float *, int, double *) (1024, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 7.5
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                  1,024
+    Registers Per Thread             register/thread              16
+    Shared Memory Configuration Size            byte          32,768
+    Driver Shared Memory Per Block        byte/block               0
+    Dynamic Shared Memory Per Block       byte/block               0
+    Static Shared Memory Per Block        byte/block           1,024
+    # SMs                                         SM              40
+    Stack Size                                                 1,024
+    Threads                                   thread         262,144
+    # TPCs                                                        20
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                6.40
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           16
+    Block Limit Registers                 block           16
+    Block Limit Shared Mem                block           32
+    Block Limit Warps                     block            4
+    Theoretical Active Warps per SM        warp           32
+    Theoretical Occupancy                     %          100
+    Achieved Occupancy                        %        85.05
+    Achieved Active Warps Per SM           warp        27.22
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 14.95%                                                                                    
+          The difference between calculated theoretical (100.0%) and measured achieved occupancy (85.0%) can be the     
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+

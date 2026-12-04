@@ -6,7 +6,6 @@
 \usepackage{amsmath}
 \usepackage{xcolor}
 \definecolor{kthblue}{HTML}{004791}
-\usepackage[hyphens,spaces,obeyspaces]{xurl}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
@@ -70,8 +69,8 @@
 \vspace{1.6cm}
 
 {\LARGE\bfseries Assignment 3\\[0.45cm]
-Histogram, Reduction\\[0.25cm]
-and Breadth-First Search on the GPU}
+Histogram, Reduction and Breadth-First Search\\[0.25cm]
+with a Tensor Core Matrix Multiplication Bonus}
 
 \vspace{1.2cm}
 
@@ -102,7 +101,9 @@ and Breadth-First Search on the GPU}
 Question & GPU and system & CUDA and profilers & Purpose \\
 \midrule
 Q1 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1, Nsight Compute 2024.3.2 & Correctness, timing and profiling \\
+Q2 & Google Colab Tesla T4 (CC 7.5) & CUDA events, host clock and Nsight Compute & Sum validation, kernel and host-to-host timing, occupancy \\
 Q3 & Google Colab Tesla T4 (CC 7.5, 15 GB), Linux VM & CUDA 13.0 (driver 580.82.07), Nsight Compute 2025.3.1 & Correctness, timing and profiling \\
+Bonus & Google Colab Tesla T4 (CC 7.5) & CUDA WMMA and CUDA events & Mixed-precision GEMM validation and kernel timing \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -203,6 +204,106 @@ As an optimization, for small inputs we would skip the private histogram and use
 
 % =====================================================================
 \clearpage
+\section*{Question 2: Sum Reduction}
+\tocentry{Question 2: Sum Reduction}
+
+\texttt{Q2/hw3\_reduction\_template.cu} sums a user-specified number \(N\) of
+FP32 values. The CPU draws uniform values in \([0,1)\) with seed 42 and
+computes a serial FP64 reference. Both GPU kernels use an FP64 global
+accumulator. The optimized kernel uses FP32 for additions within a block.
+At \(N=100{,}003\), the CPU gave \(49{,}971.281485\) and the shared kernel
+gave \(49{,}971.281342\). Both kernels also passed at \(N=0,1,255,256,257\).
+Every timed run checked the answer against the same tolerance,
+\(10^{-12}+10^{-6}|s_{\mathrm{CPU}}|\).
+
+\subsection*{1. Optimization and measured effect}
+The baseline assigns one thread to each element. All threads call
+\texttt{atomicAdd} on the same global sum. In the optimized kernel, 256
+threads load a block into shared memory. The first 128 threads add pairs,
+then 64 threads add pairs, and the block repeats this process down to one
+sum. A barrier separates consecutive steps. Missing elements in the last
+block contribute zero. Only thread 0 adds the block sum to global memory.
+
+The shared kernel had a lower median time at all ten sizes. At \(N=512\),
+the change was small, from \(6.304\) to \(6.144\,\mu\mathrm{s}\). At
+\(N=262{,}144\), the time fell from \(524.800\) to \(12.800\,\mu\mathrm{s}\),
+a \(41.00\times\) speedup over the atomic baseline. The tree adds block
+barriers but cuts the number of updates competing for the global sum by a
+factor of 256 at this size.
+
+An earlier T4 experiment, archived in the notebook, also tested warp
+shuffles and two inputs per thread. Replacing the shared tree with
+warp shuffles helped at eight of ten sizes and hurt at two. At the largest
+size its time fell from \(14.848\) to \(11.424\,\mu\mathrm{s}\). Giving
+each thread two inputs in the shuffle kernel helped at five sizes and
+hurt at five, reaching \(9.632\,\mu\mathrm{s}\) at the largest size.
+The counts, figure and profile below use the submitted shared-tree kernel.
+
+\subsection*{2--4. Global accesses, atomics and shared memory}
+Let \(B=\lceil N/256\rceil\). Every input is read once. A global atomic
+addition reads and writes the accumulator, so it contributes one logical
+access to each column below. These counts describe one kernel invocation.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Kernel & Global reads & Global writes & Global atomics & Shared bytes/block \\
+\midrule
+Per-element atomic & \(2N\) & \(N\) & \(N\) & 0 \\
+Shared tree & \(N+B\) & \(B\) & \(B\) & \(256\times4=1{,}024\) \\
+\bottomrule
+\end{tabular}
+\caption{Logical scalar accesses for the two Q2 kernels. All shared-memory tree additions are ordinary additions.}
+\end{table}
+
+At the largest size, \(B=1{,}024\). The shared kernel makes \(263{,}168\)
+global reads and \(1{,}024\) global writes, with one atomic addition per
+block. For a full host-to-host reduction, uploading the input and clearing
+the sum add \(N+1\) device writes. Returning the scalar adds one device
+read. Including these operations gives \(263{,}169\) reads and
+\(263{,}169\) writes on the device side.
+
+\clearpage
+\subsection*{5. CPU and GPU time as the input doubles}
+We measured ten sizes from \(512\) to \(262{,}144\). Each size and kernel
+had one warm-up followed by five measurements. Figure~\ref{fig:q2-times}
+uses their medians. A host clock timed the CPU sum and the full GPU path.
+The latter includes the input copy, accumulator reset, launch and blocking
+copy of the scalar back to the CPU. CUDA events timed the kernel alone.
+Allocation and random input generation were outside the timed regions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Q2/results/cpu_gpu_times.png}
+\caption{Serial CPU time and both timing scopes of the shared reduction on Colab T4. Each group represents one input length. The time axis is logarithmic.}
+\label{fig:q2-times}
+\end{figure}
+
+The shared kernel first beat the CPU at \(N=4{,}096\). The full GPU path
+first beat it at \(N=32{,}768\). Small arrays give the GPU little parallel
+work to amortize launch and transfer costs. At the largest size, the CPU
+took \(756.318\,\mu\mathrm{s}\), the kernel \(12.800\,\mu\mathrm{s}\),
+and the full GPU path \(362.441\,\mu\mathrm{s}\). The corresponding
+speedups over the CPU were \(59.09\times\) with device-resident input and
+\(2.09\times\) starting and ending on the host. The input copy alone
+moved 1\,MiB for this one reduction.
+
+\subsection*{6. Profile at \(N=262{,}144\)}
+Nsight Compute profiled one shared-kernel launch after warm-up, with
+1,024 blocks of 256 threads. It reported a \emph{Shared Memory
+Configuration Size} of 32,768 bytes per SM and \emph{Achieved Occupancy}
+of 85.05\%, against 100\% theoretical occupancy. Each block used
+1,024 bytes from that shared-memory capacity.
+
+With occupancy already at 85.05\%, our next experiment would isolate the
+two-input change on the submitted shared tree, keeping its block size and
+reduction steps fixed.
+At this \(N\) that would reduce the number of blocks and global atomics
+from 1,024 to 512. We would measure kernel time and occupancy again to
+see whether fewer atomic updates outweigh the smaller grid.
+
+\clearpage
 \section*{Question 3: BFS with Sparse Representation}
 \tocentry{Question 3: BFS with Sparse Representation}
 
@@ -301,5 +402,61 @@ The profile suggests four changes:
 
 \item On \texttt{grid} the 2047 launches and their host round trips dominate: 102.41\,ms on the GPU against 67.81\,ms on the CPU. A persistent kernel or level fusion would remove the per-level round trip, and direction-optimising bottom-up steps suit the levels where the frontier is much smaller than the unvisited set.
 \end{itemize}
+
+\clearpage
+\section*{Bonus: Tensor Core Matrix Multiplication}
+\tocentry{Bonus: Tensor Core Matrix Multiplication}
+
+We compute row-major \(C=AB\), where \(A\) is \(M\times K\) and \(B\) is
+\(K\times N\). The baseline specializes the shared-memory tile from
+Assignment 2 to \(16\times16\). Each of its 256 threads computes one FP64
+output element. In \texttt{wmma\_gemm}, one warp of 32 threads computes an
+entire \(16\times16\) output tile together.
+
+\subsection*{Precision conversion and warp operations}
+The host generates the original FP64 inputs and zero-pads each dimension
+to a multiple of 16. Both kernels use the same padded shapes.
+\texttt{convert\_to\_half} calls \texttt{\_\_double2half} to round each input
+element to FP16 once. Each warp then performs three steps.
+
+\begin{enumerate}[leftmargin=*,nosep]
+\item \texttt{load\_matrix\_sync} loads one row-major tile of A and one of B
+into FP16 fragments. The padded leading dimensions keep tile starts aligned.
+\item \texttt{mma\_sync} multiplies the tiles and adds their product to an
+FP32 accumulator fragment, initially zero. The warp repeats the load and
+multiply-add for each tile along \(K\).
+\item \texttt{store\_matrix\_sync} writes the final FP32 tile to C in row-major
+order. Validation uses the original \(M\times N\) output region.
+\end{enumerate}
+
+\subsection*{Validation and kernel timing}
+All five cases passed an element-wise check against a CPU FP64 reference
+computed from the original inputs. The \(19\times37\times23\) case exercises
+partial tiles on all three dimensions. We allowed an absolute difference
+of \(10^{-12}(1+|C_{ij}^{\mathrm{ref}}|)\) for the FP64 baseline and
+\(10^{-6}+0.002|C_{ij}^{\mathrm{ref}}|\) for WMMA to account for the mixed
+precision. After one warm-up per kernel, we timed a batch of ten launches
+with CUDA events and divided the duration by ten.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\(M\times K\times N\) & Tiled FP64 (ms) & WMMA (ms) & Speedup & Max.\ WMMA error \\
+\midrule
+\(1\times1\times1\)      & 0.005894 & 0.003293 & \(1.79\times\) & \(7.16\times10^{-7}\) \\
+\(16\times16\times16\)   & 0.004835 & 0.003139 & \(1.54\times\) & \(9.17\times10^{-4}\) \\
+\(19\times37\times23\)   & 0.007190 & 0.003094 & \(2.32\times\) & \(2.07\times10^{-3}\) \\
+\(256\times256\times256\)& 0.152096 & 0.011606 & \(13.10\times\)& \(6.79\times10^{-3}\) \\
+\(512\times512\times512\)& 1.104211 & 0.081101 & \(13.62\times\)& \(9.23\times10^{-3}\) \\
+\bottomrule
+\end{tabular}
+\caption{Colab T4 kernel times and maximum absolute error against the FP64 CPU result. Speedup is tiled FP64 time divided by mixed-precision WMMA time.}
+\end{table}
+
+At \(512\times512\times512\), WMMA took \(0.0811\) ms for work that took
+\(1.1042\) ms in the FP64 tiled kernel. This comparison includes both the
+change in precision and the use of Tensor Cores. Allocation, FP64-to-FP16
+conversion, warm-up and CPU validation were outside the timed interval.
 
 \end{document}
