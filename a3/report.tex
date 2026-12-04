@@ -103,7 +103,7 @@ Question & GPU and system & CUDA and profilers & Purpose \\
 Q1 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1, Nsight Compute 2024.3.2 & Correctness, timing and profiling \\
 Q2 & Google Colab Tesla T4 (CC 7.5) & CUDA events, host clock and Nsight Compute & Sum validation, kernel and host-to-host timing, occupancy \\
 Q3 & Google Colab Tesla T4 (CC 7.5, 15 GB), Linux VM & CUDA 13.0 (driver 580.82.07), Nsight Compute 2025.3.1 & Correctness, timing and profiling \\
-Bonus & Google Colab Tesla T4 (CC 7.5) & CUDA WMMA and CUDA events & Mixed-precision GEMM validation and kernel timing \\
+Bonus & Google Colab Tesla T4 (CC 7.5) & CUDA WMMA, CUDA events and Nsight Compute & Mixed-precision GEMM timing, accuracy and tensor utilization \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -407,56 +407,104 @@ The profile suggests four changes:
 \section*{Bonus: Tensor Core Matrix Multiplication}
 \tocentry{Bonus: Tensor Core Matrix Multiplication}
 
-We compute row-major \(C=AB\), where \(A\) is \(M\times K\) and \(B\) is
-\(K\times N\). The baseline specializes the shared-memory tile from
-Assignment 2 to \(16\times16\). Each of its 256 threads computes one FP64
-output element. In \texttt{wmma\_gemm}, one warp of 32 threads computes an
-entire \(16\times16\) output tile together.
+We multiply row-major FP64 matrices \(A_{M\times K}\) and \(B_{K\times N}\).
+The Assignment 2 \texttt{gemm()} kernel assigns one output to each thread.
+Its shared-memory variant, \texttt{tiled\_gemm()}, stages pairs of
+\(16\times16\) FP64 tiles. In \texttt{wmma\_gemm()}, a warp of 32 threads
+computes an entire output tile. The host routine \texttt{convert\_to\_half()}
+rounds both inputs from FP64 to FP16 once. Each warp calls
+\texttt{load\_matrix\_sync} for A and B, \texttt{mma\_sync} to accumulate
+their products in FP32, and \texttt{store\_matrix\_sync} to write its final
+tile. Zero padding handles partial tiles.
 
-\subsection*{Precision conversion and warp operations}
-The host generates the original FP64 inputs and zero-pads each dimension
-to a multiple of 16. Both kernels use the same padded shapes.
-\texttt{convert\_to\_half} calls \texttt{\_\_double2half} to round each input
-element to FP16 once. Each warp then performs three steps.
+\subsection*{1. Fragments for \(1024\times2048\) by \(2048\times1024\)}
+The WMMA instruction shape is \(m=n=k=16\). Each A or B fragment
+contains \(16\times16\) FP16 values and each accumulator fragment holds
+\(16\times16\) FP32 values distributed across a warp. There are
+\(64\times64=4{,}096\) output tiles. Each warp performs \(2048/16=128\)
+steps along \(K\), loading one A fragment and one B fragment per step.
+This gives \(524{,}288\) warp-level MMA calls and the following counts.
 
-\begin{enumerate}[leftmargin=*,nosep]
-\item \texttt{load\_matrix\_sync} loads one row-major tile of A and one of B
-into FP16 fragments. The padded leading dimensions keep tile starts aligned.
-\item \texttt{mma\_sync} multiplies the tiles and adds their product to an
-FP32 accumulator fragment, initially zero. The warp repeats the load and
-multiply-add for each tile along \(K\).
-\item \texttt{store\_matrix\_sync} writes the final FP32 tile to C in row-major
-order. Validation uses the original \(M\times N\) output region.
-\end{enumerate}
-
-\subsection*{Validation and kernel timing}
-All five cases passed an element-wise check against a CPU FP64 reference
-computed from the original inputs. The \(19\times37\times23\) case exercises
-partial tiles on all three dimensions. We allowed an absolute difference
-of \(10^{-12}(1+|C_{ij}^{\mathrm{ref}}|)\) for the FP64 baseline and
-\(10^{-6}+0.002|C_{ij}^{\mathrm{ref}}|\) for WMMA to account for the mixed
-precision. After one warm-up per kernel, we timed a batch of ten launches
-with CUDA events and divided the duration by ten.
-
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}lrrrr@{}}
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-\(M\times K\times N\) & Tiled FP64 (ms) & WMMA (ms) & Speedup & Max.\ WMMA error \\
+Fragment & Distinct matrix tiles & Fragment loads or final stores \\
 \midrule
-\(1\times1\times1\)      & 0.005894 & 0.003293 & \(1.79\times\) & \(7.16\times10^{-7}\) \\
-\(16\times16\times16\)   & 0.004835 & 0.003139 & \(1.54\times\) & \(9.17\times10^{-4}\) \\
-\(19\times37\times23\)   & 0.007190 & 0.003094 & \(2.32\times\) & \(2.07\times10^{-3}\) \\
-\(256\times256\times256\)& 0.152096 & 0.011606 & \(13.10\times\)& \(6.79\times10^{-3}\) \\
-\(512\times512\times512\)& 1.104211 & 0.081101 & \(13.62\times\)& \(9.23\times10^{-3}\) \\
+A & \(64\times128=8{,}192\) & 524,288 loads \\
+B & \(128\times64=8{,}192\) & 524,288 loads \\
+Accumulator / C & \(64\times64=4{,}096\) & 4,096 stores \\
 \bottomrule
 \end{tabular}
-\caption{Colab T4 kernel times and maximum absolute error against the FP64 CPU result. Speedup is tiled FP64 time divided by mixed-precision WMMA time.}
+\end{center}
+In total, the kernel loads or stores \textbf{1,052,672 fragments}.
+The implementation declares three fragment objects per warp, or
+\(3\times4{,}096=12{,}288\) over the launch. The warp reuses those objects
+in every \(K\)-step. In particular, it initializes and stores its accumulator
+once.
+
+\subsection*{2. Tensor Core utilization and threads per block}
+For the same rectangular product we assign 1, 4 or 8 adjacent output
+tiles to each block (32, 128 or 256 threads). The launch grids contain
+4,096, 1,024 and 512 blocks, respectively. All three execute the same
+4,096 output warps. Nsight Compute targets the second
+\texttt{wmma\_gemm} launch, after warm-up. We compare tensor-pipe active
+cycles as a percentage of sustained peak over elapsed cycles using the
+same counter for every block size. The unprofiled rectangular runs
+measure kernel time independently.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Threads/block & Warps/block & Blocks & Tensor active (\%) & Time (ms) \\
+\midrule
+32 & 1 & 4,096 & 5.86 & 1.2870 \\
+128 & 4 & 1,024 & 5.87 & 1.3050 \\
+256 & 8 & 512 & 5.87 & 1.2992 \\
+\bottomrule
+\end{tabular}
+\caption{Tensor-pipe activity from Nsight Compute and unprofiled WMMA kernel time on the same T4 and input.}
 \end{table}
 
-At \(512\times512\times512\), WMMA took \(0.0811\) ms for work that took
-\(1.1042\) ms in the FP64 tiled kernel. This comparison includes both the
-change in precision and the use of Tensor Cores. Allocation, FP64-to-FP16
-conversion, warm-up and CPU validation were outside the timed interval.
+The counter was \path{sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed}. The observed range was 0.01 percentage points. Increasing the block size produced essentially the same measured utilization at the precision of this profile. Grouping warps differently leaves their fragment traffic and total MMA work unchanged. The nonzero activity confirms use of the Tensor Core pipeline.
+
+\subsection*{3. Numerical accuracy against the FP64 reference}
+We check every output against the original FP64 CPU product. Relative error is
+the maximum of \(100|\widehat C_{ij}-C_{ij}|/|C_{ij}|\) for nonzero
+reference values. Both inputs are rounded to FP16 before FP32 accumulation.
+At the specified rectangular size the 32-thread run had maximum absolute error 0.033488 and maximum relative error 0.006382\%. All three block sizes gave the same maxima. Both FP64 GPU kernels matched the CPU exactly. All rectangular and square runs passed the element-wise checks.
+
+\subsection*{4. CPU, conventional GEMM and WMMA scaling}
+We use two square inputs of each required dimension, from 512 to 8,192.
+The CPU time covers a cache-blocked, single-threaded FP64 multiplication.
+Each GPU kernel has one warm-up, followed by five timed launches through
+size 2,048 and one timed launch each at 4,096 and 8,192. CUDA events
+measure the average time per launch. The WMMA size sweep uses 32 threads
+per block. Allocation, conversion, migration during warm-up and correctness
+checks are outside the timed intervals.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Side & CPU (ms) & GEMM (ms) & WMMA (ms) & Speedup & Max.\ abs. & Max.\ rel.\ (\%) \\
+\midrule
+512 & 49.91 & 1.815 & 0.131 & \(13.90\times\) & 0.00923 & 0.00693 \\
+1,024 & 463.95 & 13.904 & 0.918 & \(15.15\times\) & 0.01543 & 0.00615 \\
+2,048 & 3,138.89 & 94.679 & 8.418 & \(11.25\times\) & 0.03244 & 0.00609 \\
+4,096 & 34,471.00 & 818.975 & 89.300 & \(9.17\times\) & 0.07507 & 0.00726 \\
+8,192 & 275,948.97 & 7,295.056 & 769.910 & \(9.48\times\) & 0.23797 & 0.01137 \\
+\bottomrule
+\end{tabular}
+\caption{Required square cases. Speedup is conventional GPU GEMM time divided by WMMA time. Error columns describe WMMA versus the CPU FP64 reference.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{Bonus/results/square_runtime.png}
+\caption{Measured CPU, global-memory GPU GEMM and WMMA runtimes for square matrices. The time axis is logarithmic.}
+\end{figure}
+
+WMMA was faster than conventional GPU GEMM at all five sizes, by \(9.17\times\) to \(15.15\times\). At \(8192\times8192\), the CPU took 275.95 s, GPU GEMM took 7.295 s and WMMA took 0.770 s. The worst element-wise relative error over the square sweep was 0.01137\%. WMMA uses Tensor Core tile instructions and smaller FP16 operands. Conventional GEMM uses scalar FP64 dot products. Both the instruction type and precision contribute to the speedup.
 
 \end{document}

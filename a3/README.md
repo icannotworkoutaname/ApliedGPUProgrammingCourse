@@ -220,8 +220,12 @@ This script needs Python 3, `ffmpeg` with the `drawtext` filter, and a monospace
 
 ## Bonus: Tensor Core Matrix Multiplication
 
-Open the [Bonus notebook](Bonus/hw3_Bonus.ipynb) on a Colab T4 GPU and select **Run All**. It stages and builds [gemm_wmma.cu](Bonus/gemm_wmma.cu). Change `M, K, N` to multiply an `M × K` matrix by a `K × N` matrix. Both paths use the same zero-padded inputs and a full CPU FP64 reference.
+Choose a Colab T4 GPU, open the [Bonus notebook](Bonus/hw3_Bonus.ipynb), run all cells and save it. The notebook stages and compiles [gemm_wmma.cu](Bonus/gemm_wmma.cu) automatically. The 8192 case performs the full FP64 CPU multiplication and checks every output. The console prints the size as each run starts.
 
-The tiled FP64 baseline uses one thread per output element. For `wmma_gemm()`, `convert_to_half()` first rounds the FP64 inputs to FP16. One warp loads two fragments with `load_matrix_sync`, multiplies and accumulates into FP32 with `mma_sync`, and writes a 16 × 16 output tile with `store_matrix_sync`.
+- **Rectangular product.** Run `./gemm_wmma 1024 2048 1024 32`. The output grid has 4096 tiles and each warp takes 128 steps along K. The notebook repeats with 128 and 256 threads per block, checking full outputs at all three settings.
+- **Tensor utilization.** Nsight Compute measures one warm WMMA launch for each block size. The profiler-only command uses the optional final argument `profile`. The notebook exports the counter name, active percentage and three raw NCU logs.
+- **Square sweep.** For 512, 1024, 2048, 4096 and 8192, timings cover the single-threaded CPU reference, global-memory FP64 `gemm()`, tiled FP64 GEMM and mixed FP16/FP32 WMMA. The chart compares CPU, `gemm()` and WMMA. Accuracy uses maximum absolute and relative errors against every CPU reference element.
 
-All five cases passed, including the 19 × 37 × 23 rectangle. At 512 × 512 × 512, the baseline took **1.104211 ms** and WMMA took **0.081101 ms**, a **13.62×** kernel speedup. Timing covers ten launches after warm-up and excludes input conversion. The final notebook cell exports the CSV for download. The [saved results](Bonus/results/wmma_results.csv) include both times, maximum absolute errors, validation status and speedup for every case.
+The final cell exports `rectangle.csv`, `tensor_profile.csv`, `square.csv`, `square_runtime.png` and the three profiler logs. Extract the ZIP under `Bonus/results/`. The earlier [five-case smoke test](Bonus/results/wmma_results.csv) is retained separately from the required size sweep.
+
+In the [block-size profile](Bonus/results/tensor_profile.csv), tensor-active percentages at 32, 128 and 256 threads were 5.86%, 5.87% and 5.87%. The [rectangular measurements](Bonus/results/rectangle.csv) include a complete CPU comparison for every configuration. At 8192, WMMA was **9.48×** faster than conventional GPU GEMM and the maximum element-wise relative error was **0.01137%**. [Square timings and errors](Bonus/results/square.csv) · [Runtime bar chart](Bonus/results/square_runtime.png)

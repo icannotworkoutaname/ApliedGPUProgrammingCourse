@@ -1,9 +1,10 @@
-// Usage: ./gemm_wmma M K N    A is M x K, B is K x N, C is M x N (row-major).
+// Usage: ./gemm_wmma M K N [threads_per_block] [profile]
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 #include <mma.h>
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstdio>
@@ -15,6 +16,14 @@
 
 namespace wmma = nvcuda::wmma;
 constexpr int TILE = 16;
+
+// Assignment 2 global-memory GEMM: one thread computes one output element.
+__global__ void gemm(const double* A, const double* B, double* C, int K, int N) {
+    size_t i = blockIdx.y * TILE + threadIdx.y, j = blockIdx.x * TILE + threadIdx.x;
+    double sum = 0.0;
+    for (int k = 0; k < K; ++k) sum += A[i * K + k] * B[size_t(k) * N + j];
+    C[i * N + j] = sum;
+}
 
 // Assignment 2's shared-memory tiled GEMM, specialized to a 16 x 16 tile.
 // The host pads both matrices with zeros, so every tile load is in bounds.
@@ -38,9 +47,11 @@ void convert_to_half(const double* input, half* output, size_t count) {
     for (size_t i = 0; i < count; ++i) output[i] = __double2half(input[i]);
 }
 
-// One block is one complete warp (32 threads) and computes one 16 x 16 output tile.
+// Each warp in the block owns a different 16 x 16 output tile.
 __global__ void wmma_gemm(const half* A, const half* B, float* C, int K, int N) {
-    size_t row = blockIdx.y * TILE, col = blockIdx.x * TILE;
+    size_t row = blockIdx.y * TILE;
+    size_t col = (size_t(blockIdx.x) * (blockDim.x / 32) + threadIdx.x / 32) * TILE;
+    if (col >= size_t(N)) return;  // Warp-uniform, including in the last block.
     wmma::fragment<wmma::matrix_a, TILE, TILE, TILE, half, wmma::row_major> a;
     wmma::fragment<wmma::matrix_b, TILE, TILE, TILE, half, wmma::row_major> b;
     wmma::fragment<wmma::accumulator, TILE, TILE, TILE, float> sum;
@@ -77,7 +88,7 @@ T* allocate(size_t count) {
 }
 
 template <typename Launch>
-float time_kernel(Launch launch) {
+float time_kernel(Launch launch, int repeats) {
     launch();  // Warm up, including any managed-memory page migration.
     check(cudaGetLastError());
     check(cudaDeviceSynchronize());
@@ -85,7 +96,7 @@ float time_kernel(Launch launch) {
     check(cudaEventCreate(&start));
     check(cudaEventCreate(&stop));
     check(cudaEventRecord(start));
-    for (int i = 0; i < 10; ++i) launch();
+    for (int i = 0; i < repeats; ++i) launch();
     check(cudaGetLastError());
     check(cudaEventRecord(stop));
     check(cudaEventSynchronize(stop));
@@ -93,7 +104,7 @@ float time_kernel(Launch launch) {
     check(cudaEventElapsedTime(&ms, start, stop));
     check(cudaEventDestroy(start));
     check(cudaEventDestroy(stop));
-    return ms / 10;
+    return ms / repeats;
 }
 
 int dimension(const char* text) {
@@ -109,15 +120,35 @@ int dimension(const char* text) {
 
 int padded(int n) { return ((n + (TILE - 1)) / TILE) * TILE; }
 
+// Single CPU thread, FP64 i-k-j multiplication, with cache blocking for the large cases.
+void cpu_gemm(const double* A, const double* B, double* C, int M, int K, int N, int kp, int np) {
+    for (int ii = 0; ii < M; ii += 32)
+        for (int kk = 0; kk < K; kk += 64)
+            for (int jj = 0; jj < N; jj += 128)
+                for (int i = ii; i < std::min(ii + 32, M); ++i) {
+                    double* out = C + size_t(i) * N;
+                    for (int k = kk; k < std::min(kk + 64, K); ++k) {
+                        double a = A[size_t(i) * kp + k];
+                        const double* b = B + size_t(k) * np;
+                        for (int j = jj; j < std::min(jj + 128, N); ++j) out[j] += a * b[j];
+                    }
+                }
+}
+
 int main(int argc, char** argv) {
-    if (argc != 4) {
-        std::fprintf(stderr, "Usage: ./gemm_wmma M K N\n");
+    if (argc < 4 || argc > 6 || (argc == 6 && std::strcmp(argv[5], "profile") != 0)) {
+        std::fprintf(stderr, "Usage: ./gemm_wmma M K N [threads_per_block] [profile]\n");
         return 2;
     }
     const int M = dimension(argv[1]), K = dimension(argv[2]), N = dimension(argv[3]);
     const int mp = padded(M), kp = padded(K), np = padded(N);
+    int threads = argc >= 5 ? dimension(argv[4]) : 32;
     cudaDeviceProp gpu{};
     check(cudaGetDeviceProperties(&gpu, 0));
+    if (threads % 32 || threads > gpu.maxThreadsPerBlock) {
+        std::fprintf(stderr, "WMMA needs complete warps and a legal block size.\n");
+        return 2;
+    }
     if (gpu.major < 7 || mp / TILE > gpu.maxGridSize[1] || np / TILE > gpu.maxGridSize[0]) {
         std::fprintf(stderr, "This shape requires a supported launch grid and a WMMA-capable GPU (sm_70+).\n");
         return 2;
@@ -128,7 +159,6 @@ int main(int argc, char** argv) {
     double* B = allocate<double>(b_size);
     half* A16 = allocate<half>(a_size);
     half* B16 = allocate<half>(b_size);
-    double* tiled = allocate<double>(c_size);
     float* tensor = allocate<float>(c_size);
 
     std::mt19937 rng(42);
@@ -143,34 +173,49 @@ int main(int argc, char** argv) {
     convert_to_half(B, B16, b_size);
 
     dim3 grid(np / TILE, mp / TILE);
-    float tiled_ms = time_kernel([&] { tiled_gemm<<<grid, dim3(TILE, TILE)>>>(A, B, tiled, kp, np); });
-    float wmma_ms = time_kernel([&] { wmma_gemm<<<grid, 32>>>(A16, B16, tensor, kp, np); });
+    int warps = threads / 32;
+    dim3 warp_grid((np / TILE + warps - 1) / warps, mp / TILE);
+    auto launch_wmma = [&] { wmma_gemm<<<warp_grid, threads>>>(A16, B16, tensor, kp, np); };
+    if (argc == 6) {
+        launch_wmma();  // Nsight skips the warm-up and profiles the second launch.
+        check(cudaDeviceSynchronize());
+        launch_wmma();
+        check(cudaDeviceSynchronize());
+        check(cudaFree(A)); check(cudaFree(B)); check(cudaFree(A16)); check(cudaFree(B16)); check(cudaFree(tensor));
+        return 0;
+    }
 
-    // CPU FP64 reference on the original M x K and K x N matrices.
+    double* naive = allocate<double>(c_size);
+    double* tiled = allocate<double>(c_size);
     std::vector<double> reference(size_t(M) * N, 0.0);
-    for (int i = 0; i < M; ++i)
-        for (int k = 0; k < K; ++k) {
-            double a = A[size_t(i) * kp + k];
-            for (int j = 0; j < N; ++j)
-                reference[size_t(i) * N + j] += a * B[size_t(k) * np + j];
-        }
+    auto start = std::chrono::steady_clock::now();
+    cpu_gemm(A, B, reference.data(), M, K, N, kp, np);
+    double cpu_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 
-    double tiled_err = 0.0, wmma_err = 0.0;
+    const int repeats = std::max({M, K, N}) <= 2048 ? 5 : 1;
+    float gemm_ms = time_kernel([&] { gemm<<<grid, dim3(TILE,TILE)>>>(A, B, naive, kp, np); }, repeats);
+    float tiled_ms = time_kernel([&] { tiled_gemm<<<grid, dim3(TILE,TILE)>>>(A, B, tiled, kp, np); }, repeats);
+    float wmma_ms = time_kernel(launch_wmma, repeats);
+    double tiled_err = 0.0, gemm_err = 0.0, wmma_err = 0.0, max_relative = 0.0;
     bool passed = true;
     for (int i = 0; i < M; ++i)
         for (int j = 0; j < N; ++j) {
             size_t pos = size_t(i) * np + j;
             double ref = reference[size_t(i) * N + j];
+            double e0 = std::abs(naive[pos] - ref);
             double e1 = std::abs(tiled[pos] - ref), e2 = std::abs(double(tensor[pos]) - ref);
+            gemm_err = std::max(gemm_err, e0);
             tiled_err = std::max(tiled_err, e1);
             wmma_err = std::max(wmma_err, e2);
-            if (!(e1 <= 1e-12 * (1.0 + ref) && e2 <= 1e-6 + 0.002 * ref)) passed = false;
+            if (ref != 0) max_relative = std::max(max_relative, e2 / std::abs(ref));
+            if (!(e0 <= 1e-12 * (1.0 + ref) && e1 <= 1e-12 * (1.0 + ref) && e2 <= 1e-6 + 0.002 * ref)) passed = false;
         }
-    std::printf("M,K,N,tiled_fp64_ms,wmma_ms,tiled_max_abs_error,wmma_max_abs_error,check\n");
-    std::printf("%d,%d,%d,%.7g,%.7g,%.8g,%.8g,%s\n", M, K, N, tiled_ms, wmma_ms,
-                tiled_err, wmma_err, passed ? "PASS" : "FAIL");
+    std::printf("M,K,N,threads,repeats,cpu_ms,gemm_ms,tiled_fp64_ms,wmma_ms,gemm_max_abs_error,tiled_max_abs_error,wmma_max_abs_error,wmma_max_rel_pct,check\n");
+    std::printf("%d,%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%s\n",
+                M, K, N, threads, repeats, cpu_ms, gemm_ms, tiled_ms, wmma_ms, gemm_err, tiled_err,
+                wmma_err, 100 * max_relative, passed ? "PASS" : "FAIL");
     check(cudaFree(A));  check(cudaFree(B));
     check(cudaFree(A16)); check(cudaFree(B16));
-    check(cudaFree(tiled)); check(cudaFree(tensor));
+    check(cudaFree(naive)); check(cudaFree(tiled)); check(cudaFree(tensor));
     return passed ? 0 : 1;
 }
