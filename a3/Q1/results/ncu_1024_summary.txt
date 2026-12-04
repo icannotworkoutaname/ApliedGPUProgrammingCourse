@@ -1,0 +1,18 @@
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Duration                         us         4.96
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Block Size                                                   256
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Grid Size                                                      4
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Shared Memory Configuration Size           Kbyte          102.40
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Dynamic Shared Memory Per Block      Kbyte/block           16.38
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Waves Per SM                                                0.03
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Theoretical Occupancy                     %        83.33
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_uniform.txt:    Achieved Occupancy                        %        16.45
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Duration                         us         4.77
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Block Size                                                   256
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Grid Size                                                      4
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Shared Memory Configuration Size           Kbyte          102.40
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Dynamic Shared Memory Per Block      Kbyte/block           16.38
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Waves Per SM                                                0.03
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Theoretical Occupancy                     %        83.33
+/mnt/d/ApliedGPUProgrammingCourse/a3/Q1/results/ncu_1024_normal.txt:    Achieved Occupancy                        %        16.54

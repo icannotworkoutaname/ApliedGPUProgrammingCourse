@@ -1,0 +1,9 @@
+The input length is 1024
+Distribution: normal, kernel version: 3
+Histogram kernel: grid 4 x block 256, 16384 B dynamic shared memory per block
+Convert kernel:   grid 16 x block 256
+Validation: PASS (0 of 4096 bins differ)
+Bins: 807 non-empty, 0 saturated at 127
+CPU reference time (ms): 0.0021
+Kernel time (ms, mean of 20 runs): histogram 0.0065 convert 0.0058 total 0.0124
+Ops: input_reads 1024 global_atomics 967 shared_atomics 1024 convert_reads 4096 convert_writes 0 memset_writes 4096

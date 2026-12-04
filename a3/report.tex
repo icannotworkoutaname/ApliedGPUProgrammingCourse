@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\definecolor{kthblue}{HTML}{004791}
+\usepackage[hyphens,spaces,obeyspaces]{xurl}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\emergencystretch=2em
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\renewcommand{\contentsname}{}
+\newcommand{\tocentry}[1]{\addcontentsline{toc}{section}{#1}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=kthblue,
+    urlcolor=kthblue,
+    pdftitle={Applied GPU Programming -- Assignment 3},
+    pdfauthor={Group 40: Yuanyu Zhang, Hongen Wang, Xinyang Li},
+}
+\title{Applied GPU Programming -- Assignment 3}
+\author{Group 40 -- Yuanyu Zhang, Hongen Wang, Xinyang Li}
+\date{4 December 2026}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Applied GPU Programming -- Group 40}
+\fancyhead[R]{\small Assignment 3}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.0cm}
+
+\begingroup
+\setlength{\fboxsep}{12pt}
+\colorbox{kthblue}{\includegraphics[height=2.8cm]{kth-logo.png}}
+\endgroup
+
+\vspace{0.35cm}
+{\footnotesize KTH Electrical Engineering and Computer Science}
+
+\vspace{1.6cm}
+
+{\LARGE\bfseries Assignment 3\\[0.45cm]
+Histogram, Reduction\\[0.25cm]
+and Breadth-First Search on the GPU}
+
+\vspace{1.2cm}
+
+{\small Applied GPU Programming \textperiodcentered\ HT26}
+
+\vfill
+
+{\large Group 40}\\[0.55cm]
+{\normalsize Yuanyu Zhang \textperiodcentered\ Hongen Wang \textperiodcentered\ Xinyang Li}
+
+\vspace{1.4cm}
+
+{\small Stockholm, 4 December 2026}
+\vspace*{0.3cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+\tableofcontents
+\vspace{1.5em}
+
+\section*{Experimental environments}
+\tocentry{Experimental environments}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+Question & GPU and system & CUDA and profilers & Purpose \\
+\midrule
+Q1 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1, Nsight Compute 2024.3.2 & Correctness, timing and profiling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kernel times in Q1 are GPU-side durations from Nsight Systems, taken as the median of 51 launches (one warm-up and 50 timed runs). As in Assignment 2 we did not use CUDA events for the comparison: under WSL2 the event time of a single launch of a few microseconds mostly measures launch overhead and changes a lot from run to run.
+
+% =====================================================================
+\clearpage
+\section*{Question 1 --- Shared Memory and Atomics}
+\tocentry{Question 1 --- Shared Memory and Atomics}
+
+\texttt{Q1/histogram.cu} completes the course template. The input has \(N\) values in \([0,4095]\) from one of two distributions: uniform, or normal with mean 2048 and standard deviation 512 (values outside the range are drawn again). The random seed is fixed. The program compares all 4096 GPU bins with a CPU reference.
+
+In the final \texttt{histogram\_kernel}, each block clears a private histogram of 4096 counters in shared memory and counts its part of the input into it with shared-memory atomics. After a barrier, the block adds every non-zero bin to the global histogram with one global \texttt{atomicAdd}. \texttt{convert\_kernel} then uses one thread per bin and sets every bin above 127 to 127. The option \texttt{-v} selects one of five kernel versions (question 1). All versions pass the validation for both distributions and all input lengths.
+
+\subsection*{1. Optimizations}
+
+\begin{figure}[!hb]
+\centering
+\includegraphics[width=\textwidth]{Q1/results/sweep_versions.png}
+\caption{Histogram kernel time per version and input length (Nsight Systems, median of 51 launches, logarithmic axis).}
+\label{fig:q1-sweep}
+\end{figure}
+
+v0 uses one global atomic per element and no shared memory. v1 adds a private histogram in shared memory, and every block merges all 4096 bins. For uniform input this made the kernel slower. \(N=10{,}240{,}000\) needs 40,000 blocks, and their merges add up to 164 million global atomics, against 10.24 million in v0. v1 took 1124\,\(\mu\)s and v0 572\,\(\mu\)s. With normal input v1 was faster than v0 at this length (1124 against 1628\,\(\mu\)s), because v0 suffers from contention on the hot bins (question 5).
+
+v2 merges only the non-empty bins. For \(N\ge102{,}400\) it is 20--33\% faster than v1. Each block still clears 4096 counters.
+
+v3 gives the largest gain. It launches only as many blocks as can be resident at the same time, 150 on our GPU (question 4), and a grid-stride loop covers the rest of the input. The cost of clearing and merging is then paid 150 times. For \(N=10{,}240{,}000\), v3 takes 138\,\(\mu\)s. It is 6.3--6.5 times as fast as v2, and 4.2 (uniform) and 11.9 (normal) times as fast as v0.
+
+v4 reads four values with one \texttt{uint4} load. For \(N\ge1{,}024{,}000\) it is only 2--4\% faster than v3, because most of the time goes into the shared-memory atomics. We kept v3 as the final kernel since it is simpler.
+
+For \(N\le10{,}240\), v0 is the fastest. At \(N=1{,}024\) it takes 1.4\,\(\mu\)s and v3 3.1\,\(\mu\)s, since each v3 block clears and merges 4096 bins for only 256 elements. We also varied the block size of v3. With 64 or 128 threads it is 1.3--2.7 times slower than with 256, and 512 threads are 3--14\% faster. All results in this report use 256 threads.
+
+\subsection*{2. Global-memory reads and writes}
+We count thread-level accesses of the final version in one run, and a global \texttt{atomicAdd} counts as one read and one write. Let \(A\) be the number of global atomics in the merge step (question 3) and \(S\) the number of bins above 127. Then
+\[
+R = N + A + 4096, \qquad W = 4096 + A + S.
+\]
+The histogram kernel reads each input element once and performs \(A\) atomics. \texttt{cudaMemset} writes the 4096 bins, and the convert kernel reads all of them and writes the \(S\) saturated ones. For \(N=1{,}024{,}000\):
+\begin{align*}
+\text{uniform:}\quad R &= 1{,}024{,}000 + 498{,}516 + 4{,}096 = 1{,}526{,}612, \\
+W &= 4{,}096 + 498{,}516 + 4{,}096 = 506{,}708, \\
+\text{normal:}\quad R &= 1{,}024{,}000 + 311{,}915 + 4{,}096 = 1{,}340{,}011, \\
+W &= 4{,}096 + 311{,}915 + 1{,}961 = 317{,}972.
+\end{align*}
+The program prints these counts in the line \texttt{Ops} (Figure~\ref{fig:q1-output}). The copies between host and device add \(N\) writes for the input and 4096 reads for the result.
+
+\subsection*{3. Atomic operations}
+Each input element is one shared-memory atomic. The merge step adds \(A\) global atomics, one per block and non-empty private bin, and the convert kernel uses none. In total there are \(N+A\) atomics. For \(N=1{,}024{,}000\) this is \(1{,}024{,}000+498{,}516=1{,}522{,}516\) for uniform input and \(1{,}024{,}000+311{,}915=1{,}335{,}915\) for normal input. \(A\) depends on the data and is at most \(\min(N, 4096\,G)\) for \(G\) blocks. It is smaller for normal input, because each block touches fewer distinct bins.
+
+\subsection*{4. Shared memory}
+Each block of the histogram kernel uses \(4096\times4\,\text{B}=16\,\text{KB}\) of dynamic shared memory for its private histogram, plus 1\,KB that the driver reserves. The convert kernel uses none. The shared memory configuration of an SM is 102.4\,KB (102,400 bytes). Six blocks would need \(6\times(16{,}384+1{,}024)=104{,}448\) bytes, so at most 5 blocks fit on an SM. This is why the grid is capped at \(30\times5=150\) blocks.
+
+\subsection*{5. Value distribution, collisions and contention}
+Atomics on the same address are executed one after the other, so threads that update the same bin at the same time wait for each other. Inside a warp this is rare for both of our distributions: the expected number of equal pairs among 32 values is 0.12 for uniform input and 0.27 for normal input. The shared-memory versions therefore run equally fast for both inputs.
+
+The difference shows in v0, where all threads on the GPU update the global histogram directly. With normal input about 68\% of the values fall into the 1,024 bins around the mean, and these addresses get many updates at the same time. For \(N\ge102{,}400\), v0 is 1.5--2.8 times slower with normal input than with uniform input. With privatization a hot bin gets at most one global update per block, and the difference disappears. A distribution concentrated on a few bins would also slow down the shared-memory atomics, up to 32 serialized updates when a whole warp hits the same bin.
+
+\subsection*{6. Histograms}
+Figures~\ref{fig:q1-hist-uniform} and \ref{fig:q1-hist-normal} show the histograms. The histogram kernel uses blocks of 256 threads and a grid of \(\lceil N/256\rceil\) blocks, capped at 150. For \(N=1{,}024\), \(10{,}240\), \(102{,}400\) and \(1{,}024{,}000\) the grid has 4, 40, 150 and 150 blocks. The convert kernel uses 16 blocks of 256 threads.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.85\textwidth]{Q1/results/histogram_uniform.png}
+\caption{Histograms of the uniform input. For \(N=1{,}024{,}000\) every bin receives about 250 values, so all 4096 bins saturate at 127.}
+\label{fig:q1-hist-uniform}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.85\textwidth]{Q1/results/histogram_normal.png}
+\caption{Histograms of the normal input. For \(N=1{,}024{,}000\), 1,967 bins near the mean end at 127.}
+\label{fig:q1-hist-normal}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.92\textwidth]{Q1/results/screenshots/q1_output_1024000.png}
+\caption{Program output for \(N=1{,}024{,}000\) with normal input.}
+\label{fig:q1-output}
+\end{figure}
+
+\subsection*{7. Profiling with \(N=1{,}024\)}
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.78\textwidth]{Q1/results/screenshots/q1_ncu_1024_launch.png}\\[4pt]
+\includegraphics[width=0.78\textwidth]{Q1/results/screenshots/q1_ncu_1024_occupancy.png}
+\caption{Nsight Compute output of \texttt{histogram\_kernel} for \(N=1{,}024\) (uniform input): Launch Statistics (top) and Occupancy (bottom). The kernel time printed by the program includes the profiler overhead.}
+\label{fig:q1-ncu}
+\end{figure}
+
+Nsight Compute reports a Shared Memory Configuration Size of 102.40\,KB and an Achieved Occupancy of 16.48\% (Figure~\ref{fig:q1-ncu}). The theoretical occupancy is 83.33\%, since 5 blocks of 8 warps give 40 of the 48 warps per SM. The grid has only 4 blocks, so 4 of the 30 SMs are busy and the others are idle. Each thread counts one element but runs 16 iterations to clear the private histogram and 16 to merge it.
+
+As an optimization, for small inputs we would skip the private histogram and use global atomics directly, as in v0, which took 1.4\,\(\mu\)s where v3 took 3.1\,\(\mu\)s. The host can choose the kernel from \(N\): v0 below about \(10^5\) elements and v3 above.
+
+\end{document}

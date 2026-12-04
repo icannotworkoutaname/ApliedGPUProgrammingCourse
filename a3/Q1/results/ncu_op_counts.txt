@@ -1,0 +1,140 @@
+== uniform N=1024 version 0
+  histogram_global(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst           32
+    smsp__sass_inst_executed_op_shared_atom.sum        inst            0
+    smsp__sass_inst_executed_op_shared_st.sum          inst            0
+== uniform N=1024 version 1
+  histogram_shared_flush_all(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          512
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== uniform N=1024 version 2
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          448
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== uniform N=1024 version 3
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          448
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== uniform N=1024 version 4
+  histogram_vec4(unsigned int *, unsigned int *, unsigned int, unsigned int) (1, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst            8
+    smsp__sass_inst_executed_op_global_red.sum         inst          128
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          128
+== uniform N=1024000 version 0
+  histogram_global(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst        32000
+    smsp__sass_inst_executed_op_shared_atom.sum        inst            0
+    smsp__sass_inst_executed_op_shared_st.sum          inst            0
+== uniform N=1024000 version 1
+  histogram_shared_flush_all(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst       512000
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst       512000
+== uniform N=1024000 version 2
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst       443232
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst       512000
+== uniform N=1024000 version 3
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (150, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst        19200
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst        19200
+== uniform N=1024000 version 4
+  histogram_vec4(unsigned int *, unsigned int *, unsigned int, unsigned int) (150, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst         8000
+    smsp__sass_inst_executed_op_global_red.sum         inst        19200
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst        19200
+== normal N=1024 version 0
+  histogram_global(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst           32
+    smsp__sass_inst_executed_op_shared_atom.sum        inst            0
+    smsp__sass_inst_executed_op_shared_st.sum          inst            0
+== normal N=1024 version 1
+  histogram_shared_flush_all(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          512
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== normal N=1024 version 2
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          267
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== normal N=1024 version 3
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst           32
+    smsp__sass_inst_executed_op_global_red.sum         inst          267
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          512
+== normal N=1024 version 4
+  histogram_vec4(unsigned int *, unsigned int *, unsigned int, unsigned int) (1, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst            8
+    smsp__sass_inst_executed_op_global_red.sum         inst           88
+    smsp__sass_inst_executed_op_shared_atom.sum        inst           32
+    smsp__sass_inst_executed_op_shared_st.sum          inst          128
+== normal N=1024000 version 0
+  histogram_global(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst        32000
+    smsp__sass_inst_executed_op_shared_atom.sum        inst            0
+    smsp__sass_inst_executed_op_shared_st.sum          inst            0
+== normal N=1024000 version 1
+  histogram_shared_flush_all(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst       512000
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst       512000
+== normal N=1024000 version 2
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (4000, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst       272224
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst       512000
+== normal N=1024000 version 3
+  histogram_kernel(unsigned int *, unsigned int *, unsigned int, unsigned int) (150, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst        32000
+    smsp__sass_inst_executed_op_global_red.sum         inst        16089
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst        19200
+== normal N=1024000 version 4
+  histogram_vec4(unsigned int *, unsigned int *, unsigned int, unsigned int) (150, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    smsp__sass_inst_executed_op_global_atom.sum        inst            0
+    smsp__sass_inst_executed_op_global_ld.sum          inst         8000
+    smsp__sass_inst_executed_op_global_red.sum         inst        16093
+    smsp__sass_inst_executed_op_shared_atom.sum        inst        32000
+    smsp__sass_inst_executed_op_shared_st.sum          inst        19200
