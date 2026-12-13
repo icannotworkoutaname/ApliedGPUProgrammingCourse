@@ -1,0 +1,1859 @@
+diff --git a/.gitignore b/.gitignore
+index 4f6c4a0..870ad5f 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -34,3 +34,12 @@ dev/cuda/global_norm
+ 
+ # log files
+ *.log
++
++# task1 build outputs and local profiling results
++bench_task1
++grad_check
++grad_check_base
++profile_gpt2fp32cu
++profile_gpt2fp32cu_base
++train_gpt2fp32cu_base
++prof/
+diff --git a/Makefile b/Makefile
+index 73b8372..3672407 100644
+--- a/Makefile
++++ b/Makefile
+@@ -275,6 +275,9 @@ train_gpt2cu: train_gpt2.cu $(NVCC_CUDNN)
+ 
+ train_gpt2fp32cu: train_gpt2_fp32.cu
+ 	$(NVCC) $(NVCC_FLAGS) $^ $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) $(CUDA_OUTPUT_FILE)
++profile_gpt2fp32cu: profile_gpt2_fp32.cu train_gpt2_fp32.cu
++	$(NVCC) $(NVCC_FLAGS) $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) $(CUDA_OUTPUT_FILE)
++
+ 
+ test_gpt2cu: test_gpt2.cu $(NVCC_CUDNN)
+ 	$(NVCC) $(NVCC_FLAGS) $(PFLAGS) $^ $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) $(CUDA_OUTPUT_FILE)
+@@ -282,6 +285,22 @@ test_gpt2cu: test_gpt2.cu $(NVCC_CUDNN)
+ test_gpt2fp32cu: test_gpt2_fp32.cu
+ 	$(NVCC) $(NVCC_FLAGS) $^ $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) $(CUDA_OUTPUT_FILE)
+ 
++bench_task1: dev/task1/bench_task1.cu llmc/task1_kernels.cuh train_gpt2_fp32.cu
++	$(NVCC) $(NVCC_FLAGS) -Xptxas -v $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) $(CUDA_OUTPUT_FILE)
++
++# original kernels
++train_gpt2fp32cu_base: train_gpt2_fp32.cu
++	$(NVCC) $(NVCC_FLAGS) -DUSE_TASK1=0 $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) -o $@
++
++profile_gpt2fp32cu_base: profile_gpt2_fp32.cu train_gpt2_fp32.cu
++	$(NVCC) $(NVCC_FLAGS) -DUSE_TASK1=0 $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) -o $@
++
++grad_check: dev/task1/grad_check.cu train_gpt2_fp32.cu llmc/task1_kernels.cuh
++	$(NVCC) $(NVCC_FLAGS) $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) -o $@
++
++grad_check_base: dev/task1/grad_check.cu train_gpt2_fp32.cu
++	$(NVCC) $(NVCC_FLAGS) -DUSE_TASK1=0 $< $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS) -o $@
++
+ profile_gpt2cu: profile_gpt2.cu $(NVCC_CUDNN)
+ 	$(NVCC) $(NVCC_FLAGS) $(PFLAGS) -lineinfo $^ $(NVCC_LDFLAGS) $(NVCC_INCLUDES) $(NVCC_LDLIBS)  $(CUDA_OUTPUT_FILE)
+ 
+diff --git a/dev/task1/bench_task1.cu b/dev/task1/bench_task1.cu
+new file mode 100755
+index 0000000..3698e42
+--- /dev/null
++++ b/dev/task1/bench_task1.cu
+@@ -0,0 +1,396 @@
++/*
++Unit test and benchmark of the Task 1 kernels against the baseline kernels.
++Usage: ./bench_task1 [N]   (N = B*T rows, default 4096)
++err32: Task 1 vs baseline; err16: Task 1 __half vs Task 1 float.
++*/
++#define TESTING
++#include "../../train_gpt2_fp32.cu"
++#include "../../llmc/task1_kernels.cuh"
++
++#include <algorithm>
++#include <random>
++#include <vector>
++
++// ---------------------------------------------------------------------------- utils
++
++static std::mt19937 rng(1337);
++
++std::vector<float> randv(size_t n, float lo = -1.0f, float hi = 1.0f) {
++    std::uniform_real_distribution<float> u(lo, hi);
++    std::vector<float> v(n);
++    for (auto& x : v) { x = u(rng); }
++    return v;
++}
++
++template<class T>
++T* to_dev(const std::vector<float>& h) {
++    std::vector<T> tmp(h.size());
++    for (size_t i = 0; i < h.size(); i++) { tmp[i] = (T)h[i]; }
++    T* d;
++    cudaCheck(cudaMalloc(&d, h.size() * sizeof(T)));
++    cudaCheck(cudaMemcpy(d, tmp.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice));
++    return d;
++}
++
++template<class T>
++std::vector<float> to_host(const T* d, size_t n) {
++    std::vector<T> tmp(n);
++    cudaCheck(cudaMemcpy(tmp.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost));
++    std::vector<float> h(n);
++    for (size_t i = 0; i < n; i++) { h[i] = (float)tmp[i]; }
++    return h;
++}
++
++// round through fp16 so both paths get the same inputs
++std::vector<float> round_half(std::vector<float> v) {
++    for (auto& x : v) { x = __half2float(__float2half(x)); }
++    return v;
++}
++
++// max |a - b| / max |b|
++double nerr(const std::vector<float>& a, const std::vector<float>& b) {
++    double num = 0.0, den = 1e-30;
++    for (size_t i = 0; i < a.size(); i++) {
++        num = std::max(num, (double)std::fabs(a[i] - b[i]));
++        den = std::max(den, (double)std::fabs(b[i]));
++    }
++    return num / den;
++}
++
++template<class F>
++float median_ms(F f, int reps = 50) {
++    cudaEvent_t a, b;
++    cudaCheck(cudaEventCreate(&a));
++    cudaCheck(cudaEventCreate(&b));
++    for (int i = 0; i < 5; i++) { f(); } // warm-up
++    std::vector<float> t(reps);
++    for (int i = 0; i < reps; i++) {
++        cudaCheck(cudaEventRecord(a));
++        f();
++        cudaCheck(cudaEventRecord(b));
++        cudaCheck(cudaEventSynchronize(b));
++        cudaCheck(cudaEventElapsedTime(&t[i], a, b));
++    }
++    std::sort(t.begin(), t.end());
++    cudaCheck(cudaEventDestroy(a));
++    cudaCheck(cudaEventDestroy(b));
++    return t[reps / 2];
++}
++
++static int failures = 0;
++
++void report(const char* name, float base_ms, float new_ms, double bytes, double err32, double err16) {
++    const bool ok = err32 < 1e-4 && err16 < 2e-2;
++    if (!ok) { failures++; }
++    printf("%-34s %9.1f %9.1f %7.2fx %8.1f   %.1e   %.1e   %s\n", name, base_ms * 1e3, new_ms * 1e3,
++           base_ms / new_ms, bytes / (new_ms * 1e-3) / 1e9, err32, err16, ok ? "PASS" : "FAIL");
++}
++
++// ---------------------------------------------------------------------------- K1
++
++void test_residual_layernorm(int N, int C) {
++    auto a = round_half(randv((size_t)N * C));
++    auto b = round_half(randv((size_t)N * C));
++    auto w = round_half(randv(C, 0.5f, 1.5f));
++    auto bi = round_half(randv(C, -0.2f, 0.2f));
++    size_t NC = (size_t)N * C;
++
++    float *da = to_dev<float>(a), *db = to_dev<float>(b), *dw = to_dev<float>(w), *dbi = to_dev<float>(bi);
++    float *res0, *out0, *mean0, *rstd0, *res1, *out1, *mean1, *rstd1;
++    cudaCheck(cudaMalloc(&res0, NC * 4)); cudaCheck(cudaMalloc(&out0, NC * 4));
++    cudaCheck(cudaMalloc(&res1, NC * 4)); cudaCheck(cudaMalloc(&out1, NC * 4));
++    cudaCheck(cudaMalloc(&mean0, N * 4)); cudaCheck(cudaMalloc(&rstd0, N * 4));
++    cudaCheck(cudaMalloc(&mean1, N * 4)); cudaCheck(cudaMalloc(&rstd1, N * 4));
++
++    auto base = [&]() {
++        residual_forward_kernel<<<CEIL_DIV(NC, 256), 256>>>(res0, da, db, (int)NC);
++        layernorm_forward_kernel3<<<CEIL_DIV(N * 32, 512), 512>>>(out0, mean0, rstd0, res0, dw, dbi, N, C);
++    };
++    auto fused = [&]() { task1::residual_layernorm_forward<float>(res1, out1, mean1, rstd1, da, db, dw, dbi, N, C); };
++    base(); fused();
++    cudaCheck(cudaDeviceSynchronize());
++    double e32 = std::max({nerr(to_host(res1, NC), to_host(res0, NC)), nerr(to_host(out1, NC), to_host(out0, NC)),
++                           nerr(to_host(mean1, N), to_host(mean0, N)), nerr(to_host(rstd1, N), to_host(rstd0, N))});
++
++    __half *ha = to_dev<__half>(a), *hb = to_dev<__half>(b), *hw = to_dev<__half>(w), *hbi = to_dev<__half>(bi);
++    __half *hres, *hout;
++    float *hmean, *hrstd;
++    cudaCheck(cudaMalloc(&hres, NC * 2)); cudaCheck(cudaMalloc(&hout, NC * 2));
++    cudaCheck(cudaMalloc(&hmean, N * 4)); cudaCheck(cudaMalloc(&hrstd, N * 4));
++    task1::residual_layernorm_forward<__half>(hres, hout, hmean, hrstd, ha, hb, hw, hbi, N, C);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = std::max(nerr(to_host(hout, NC), to_host(out1, NC)), nerr(to_host(hres, NC), to_host(res1, NC)));
++
++    float tb = median_ms(base), tn = median_ms(fused);
++    report("K1 residual+layernorm fwd", tb, tn, 4.0 * NC * 4, e32, e16);
++    float th = median_ms([&]() { task1::residual_layernorm_forward<__half>(hres, hout, hmean, hrstd, ha, hb, hw, hbi, N, C); });
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 4.0 * NC * 2 / (th * 1e-3) / 1e9);
++
++    // plain layernorm
++    auto ln_base = [&]() { layernorm_forward_kernel3<<<CEIL_DIV(N * 32, 512), 512>>>(out0, mean0, rstd0, da, dw, dbi, N, C); };
++    auto ln_new = [&]() { task1::residual_layernorm_forward<float>(nullptr, out1, mean1, rstd1, da, nullptr, dw, dbi, N, C); };
++    ln_base(); ln_new();
++    cudaCheck(cudaDeviceSynchronize());
++    double e32ln = std::max(nerr(to_host(out1, NC), to_host(out0, NC)), nerr(to_host(rstd1, N), to_host(rstd0, N)));
++    report("K1 layernorm fwd (no residual)", median_ms(ln_base), median_ms(ln_new), 2.0 * NC * 4, e32ln, 0.0);
++
++    for (void* p : std::vector<void*>{da, db, dw, dbi, res0, out0, mean0, rstd0, res1, out1, mean1, rstd1,
++                                      ha, hb, hw, hbi, hres, hout, hmean, hrstd}) { cudaCheck(cudaFree(p)); }
++}
++
++// ---------------------------------------------------------------------------- K2
++
++void test_gelu_bias(int N, int OC) {
++    size_t NO = (size_t)N * OC;
++    auto d = round_half(randv(NO, -0.01f, 0.01f));
++    auto x = round_half(randv(NO, -3.0f, 3.0f));
++
++    float *dd0 = to_dev<float>(d), *dd1 = to_dev<float>(d), *dx = to_dev<float>(x);
++    float *bias0, *bias1;
++    cudaCheck(cudaMalloc(&bias0, OC * 4)); cudaCheck(cudaMalloc(&bias1, OC * 4));
++    cudaCheck(cudaMemset(bias0, 0, OC * 4)); cudaCheck(cudaMemset(bias1, 0, OC * 4));
++
++    auto base = [&]() {
++        gelu_backward_kernel<<<CEIL_DIV(NO, 128), 128>>>(dd0, dx, dd0, (int)NO);
++        matmul_backward_bias_kernel4<<<OC / 32, 1024, 1024 * sizeof(float)>>>(bias0, dd0, 1, N, OC);
++    };
++    auto fused = [&]() { task1::gelu_backward_bias<float>(dd1, dx, bias1, N, OC); };
++    base(); fused();
++    cudaCheck(cudaDeviceSynchronize());
++    auto ref_d = to_host(dd1, NO), ref_b = to_host(bias1, OC);
++    double e32 = std::max(nerr(ref_d, to_host(dd0, NO)), nerr(ref_b, to_host(bias0, OC)));
++
++    __half *hd = to_dev<__half>(d), *hx = to_dev<__half>(x);
++    float* hbias;
++    cudaCheck(cudaMalloc(&hbias, OC * 4)); cudaCheck(cudaMemset(hbias, 0, OC * 4));
++    task1::gelu_backward_bias<__half>(hd, hx, hbias, N, OC);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = std::max(nerr(to_host(hd, NO), ref_d), nerr(to_host(hbias, OC), ref_b));
++
++    char name[64];
++    snprintf(name, sizeof(name), "K2 gelu bwd + dbias (OC=%d)", OC);
++    report(name, median_ms(base), median_ms(fused), 3.0 * NO * 4, e32, e16);
++    float th = median_ms([&]() { task1::gelu_backward_bias<__half>(hd, hx, hbias, N, OC); });
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 3.0 * NO * 2 / (th * 1e-3) / 1e9);
++
++    for (void* p : std::vector<void*>{dd0, dd1, dx, bias0, bias1, hd, hx, hbias}) { cudaCheck(cudaFree(p)); }
++}
++
++void test_bias(int N, int OC) {
++    size_t NO = (size_t)N * OC;
++    auto d = round_half(randv(NO, -0.01f, 0.01f));
++    float* dd = to_dev<float>(d);
++    float *bias0, *bias1;
++    cudaCheck(cudaMalloc(&bias0, OC * 4)); cudaCheck(cudaMalloc(&bias1, OC * 4));
++    cudaCheck(cudaMemset(bias0, 0, OC * 4)); cudaCheck(cudaMemset(bias1, 0, OC * 4));
++    auto base = [&]() { matmul_backward_bias_kernel4<<<OC / 32, 1024, 1024 * sizeof(float)>>>(bias0, dd, 1, N, OC); };
++    auto fast = [&]() { task1::bias_backward<float>(bias1, dd, N, OC); };
++    base(); fast();
++    cudaCheck(cudaDeviceSynchronize());
++    auto ref_b = to_host(bias1, OC);
++    double e32 = nerr(ref_b, to_host(bias0, OC));
++
++    __half* hd = to_dev<__half>(d);
++    float* hbias;
++    cudaCheck(cudaMalloc(&hbias, OC * 4)); cudaCheck(cudaMemset(hbias, 0, OC * 4));
++    task1::bias_backward<__half>(hbias, hd, N, OC);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = nerr(to_host(hbias, OC), ref_b);
++
++    char name[64];
++    snprintf(name, sizeof(name), "K2 dbias (OC=%d)", OC);
++    report(name, median_ms(base), median_ms(fast), 1.0 * NO * 4, e32, e16);
++    for (void* p : std::vector<void*>{dd, bias0, bias1, hd, hbias}) { cudaCheck(cudaFree(p)); }
++}
++
++// ---------------------------------------------------------------------------- K3
++
++void test_layernorm_backward(int N, int C) {
++    size_t NC = (size_t)N * C;
++    auto inp = round_half(randv(NC));
++    auto dout = round_half(randv(NC, -0.01f, 0.01f));
++    auto dinp = round_half(randv(NC, -0.01f, 0.01f));
++    auto w = round_half(randv(C, 0.5f, 1.5f));
++    auto bi = round_half(randv(C, -0.2f, 0.2f));
++
++    float *ddout = to_dev<float>(dout), *dw = to_dev<float>(w), *dbi = to_dev<float>(bi);
++    float *dmean, *drstd, *scratch_out;
++    cudaCheck(cudaMalloc(&dmean, N * 4)); cudaCheck(cudaMalloc(&drstd, N * 4));
++    cudaCheck(cudaMalloc(&scratch_out, NC * 4));
++    float* dinput = to_dev<float>(inp);
++    task1::residual_layernorm_forward<float>(nullptr, scratch_out, dmean, drstd, dinput, nullptr, dw, dbi, N, C);
++
++    float *dinp0 = to_dev<float>(dinp), *dinp1 = to_dev<float>(dinp);
++    float *gw0, *gb0, *gw1, *gb1;
++    for (float** p : {&gw0, &gb0, &gw1, &gb1}) { cudaCheck(cudaMalloc(p, C * 4)); cudaCheck(cudaMemset(*p, 0, C * 4)); }
++
++    auto base = [&]() {
++        layernorm_backward_kernel2<<<CEIL_DIV(32 * N, 512), 512, 2 * C * sizeof(float)>>>(
++            dinp0, gw0, gb0, ddout, dinput, dw, dmean, drstd, 1, N, C);
++    };
++    auto fast = [&]() { task1::layernorm_backward<float>(dinp1, gw1, gb1, ddout, dinput, dw, dmean, drstd, N, C); };
++    base(); fast();
++    cudaCheck(cudaDeviceSynchronize());
++    auto ref_dinp = to_host(dinp1, NC), ref_gw = to_host(gw1, C), ref_gb = to_host(gb1, C);
++    double e32 = std::max({nerr(ref_dinp, to_host(dinp0, NC)), nerr(ref_gw, to_host(gw0, C)), nerr(ref_gb, to_host(gb0, C))});
++
++    __half *hdinp = to_dev<__half>(dinp), *hdout = to_dev<__half>(dout), *hinp = to_dev<__half>(inp), *hw = to_dev<__half>(w);
++    float *hgw, *hgb;
++    for (float** p : {&hgw, &hgb}) { cudaCheck(cudaMalloc(p, C * 4)); cudaCheck(cudaMemset(*p, 0, C * 4)); }
++    task1::layernorm_backward<__half>(hdinp, hgw, hgb, hdout, hinp, hw, dmean, drstd, N, C);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = std::max({nerr(to_host(hdinp, NC), ref_dinp), nerr(to_host(hgw, C), ref_gw), nerr(to_host(hgb, C), ref_gb)});
++
++    report("K3 layernorm bwd", median_ms(base), median_ms(fast), 4.0 * NC * 4, e32, e16);
++    float th = median_ms([&]() { task1::layernorm_backward<__half>(hdinp, hgw, hgb, hdout, hinp, hw, dmean, drstd, N, C); });
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 4.0 * NC * 2 / (th * 1e-3) / 1e9);
++
++    for (void* p : std::vector<void*>{dinp0, dinp1, ddout, dw, dbi, dmean, drstd, scratch_out, dinput,
++                                      gw0, gb0, gw1, gb1, hdinp, hdout, hinp, hw, hgw, hgb}) { cudaCheck(cudaFree(p)); }
++}
++
++// ---------------------------------------------------------------------------- K4, K5
++
++// large inputs are generated on the device
++__global__ void fill_uniform_kernel(float* x, size_t n, float lo, float hi, unsigned seed) {
++    for (size_t i = blockIdx.x * (size_t)blockDim.x + threadIdx.x; i < n; i += (size_t)gridDim.x * blockDim.x) {
++        unsigned h = (unsigned)i * 2654435761u ^ seed;
++        h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
++        x[i] = __half2float(__float2half(lo + (hi - lo) * (h * (1.0f / 4294967296.0f))));
++    }
++}
++__global__ void float_to_half_kernel(__half* y, const float* x, size_t n) {
++    for (size_t i = blockIdx.x * (size_t)blockDim.x + threadIdx.x; i < n; i += (size_t)gridDim.x * blockDim.x) {
++        y[i] = __float2half(x[i]);
++    }
++}
++float* dev_uniform(size_t n, float lo, float hi, unsigned seed) {
++    float* d;
++    cudaCheck(cudaMalloc(&d, n * sizeof(float)));
++    fill_uniform_kernel<<<1024, 256>>>(d, n, lo, hi, seed);
++    cudaCheck(cudaGetLastError());
++    return d;
++}
++__half* dev_half_of(const float* x, size_t n) {
++    __half* d;
++    cudaCheck(cudaMalloc(&d, n * sizeof(__half)));
++    float_to_half_kernel<<<1024, 256>>>(d, x, n);
++    cudaCheck(cudaGetLastError());
++    return d;
++}
++template<class T>
++T* dev_zeros(size_t n) {
++    T* d;
++    cudaCheck(cudaMalloc(&d, n * sizeof(T)));
++    cudaCheck(cudaMemset(d, 0, n * sizeof(T)));
++    return d;
++}
++
++void test_softmax(int BNH, int T) {
++    const size_t n = (size_t)BNH * T * T;
++    const double tri = (double)BNH * T * (T + 1) / 2; // lower triangle
++    const float scale = 0.125f;                        // 1/sqrt(64)
++
++    float* pre = dev_uniform(n, -8.0f, 8.0f, 1u);
++    float *att0 = dev_zeros<float>(n), *att1 = dev_zeros<float>(n);
++    const int grid5 = CEIL_DIV(BNH * T * 32, 256);
++    auto base = [&]() { softmax_forward_kernel5<<<grid5, 256>>>(att0, scale, pre, BNH, T); };
++    auto fast = [&]() { task1::softmax_forward<float>(att1, pre, scale, BNH, T); };
++    base(); fast();
++    cudaCheck(cudaDeviceSynchronize());
++    auto ref = to_host(att1, n);
++    double e32 = nerr(ref, to_host(att0, n));
++    __half *hpre = dev_half_of(pre, n), *hatt = dev_zeros<__half>(n);
++    task1::softmax_forward<__half>(hatt, hpre, scale, BNH, T);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = nerr(to_host(hatt, n), ref);
++    report("K4 attention softmax fwd", median_ms(base, 20), median_ms(fast, 20), 2.0 * tri * 4, e32, e16);
++    float th = median_ms([&]() { task1::softmax_forward<__half>(hatt, hpre, scale, BNH, T); }, 20);
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 2.0 * tri * 2 / (th * 1e-3) / 1e9);
++    for (void* p : std::vector<void*>{pre, att0, hpre}) { cudaCheck(cudaFree(p)); }
++
++    float* datt = dev_uniform(n, -1.0f, 1.0f, 2u);
++    float *dpre0 = dev_zeros<float>(n), *dpre1 = dev_zeros<float>(n);
++    auto bbase = [&]() {
++        softmax_autoregressive_backward_kernel<<<dim3(T / 4, BNH), 256>>>(dpre0, datt, att1, 1, T, 0, scale);
++    };
++    auto bfast = [&]() { task1::softmax_backward<float>(dpre1, datt, att1, scale, BNH, T); };
++    bbase(); bfast();
++    cudaCheck(cudaDeviceSynchronize());
++    auto bref = to_host(dpre1, n);
++    double b32 = nerr(bref, to_host(dpre0, n));
++    __half *hdatt = dev_half_of(datt, n), *hdpre = dev_zeros<__half>(n);
++    task1::softmax_backward<__half>(hdpre, hdatt, hatt, scale, BNH, T);
++    cudaCheck(cudaDeviceSynchronize());
++    double b16 = nerr(to_host(hdpre, n), bref);
++    report("K5 attention softmax bwd", median_ms(bbase, 20), median_ms(bfast, 20), 3.0 * tri * 4, b32, b16);
++    th = median_ms([&]() { task1::softmax_backward<__half>(hdpre, hdatt, hatt, scale, BNH, T); }, 20);
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 3.0 * tri * 2 / (th * 1e-3) / 1e9);
++    for (void* p : std::vector<void*>{att1, hatt, datt, dpre0, dpre1, hdatt, hdpre}) { cudaCheck(cudaFree(p)); }
++}
++
++// ---------------------------------------------------------------------------- K6
++
++void test_classifier(int N, int V, int P) {
++    const size_t n = (size_t)N * P;
++    float* src = dev_uniform(n, -6.0f, 6.0f, 3u);
++    std::vector<int> ht(N);
++    std::uniform_int_distribution<int> ut(0, V - 1);
++    for (auto& t : ht) { t = ut(rng); }
++    int* tgt;
++    cudaCheck(cudaMalloc(&tgt, N * sizeof(int)));
++    cudaCheck(cudaMemcpy(tgt, ht.data(), N * sizeof(int), cudaMemcpyHostToDevice));
++    float *l0, *l1, *loss0, *loss1;
++    cudaCheck(cudaMalloc(&l0, n * 4)); cudaCheck(cudaMalloc(&l1, n * 4));
++    cudaCheck(cudaMalloc(&loss0, N * 4)); cudaCheck(cudaMalloc(&loss1, N * 4));
++    cudaCheck(cudaMemcpy(l0, src, n * 4, cudaMemcpyDeviceToDevice));
++    cudaCheck(cudaMemcpy(l1, src, n * 4, cudaMemcpyDeviceToDevice));
++
++    auto base = [&]() { fused_classifier_kernel3<<<N, 1024>>>(l0, loss0, NULL, NULL, tgt, 1, N, V, P); };
++    auto fast = [&]() { task1::fused_classifier<float>(l1, loss1, nullptr, tgt, N, V, P); };
++    base(); fast();
++    cudaCheck(cudaDeviceSynchronize());
++    double e32 = std::max(nerr(to_host(l1, n), to_host(l0, n)), nerr(to_host(loss1, N), to_host(loss0, N)));
++
++    // dloss = 1/N underflows fp16, so compare the fp16 path with dloss = 1
++    float* ones;
++    cudaCheck(cudaMalloc(&ones, N * 4));
++    std::vector<float> h1(N, 1.0f);
++    cudaCheck(cudaMemcpy(ones, h1.data(), N * 4, cudaMemcpyHostToDevice));
++    cudaCheck(cudaMemcpy(l1, src, n * 4, cudaMemcpyDeviceToDevice));
++    task1::fused_classifier<float>(l1, loss1, ones, tgt, N, V, P);
++    __half* hl = dev_half_of(src, n);
++    float* hloss;
++    cudaCheck(cudaMalloc(&hloss, N * 4));
++    task1::fused_classifier<__half>(hl, hloss, ones, tgt, N, V, P);
++    cudaCheck(cudaDeviceSynchronize());
++    double e16 = std::max(nerr(to_host(hl, n), to_host(l1, n)), nerr(to_host(hloss, N), to_host(loss1, N)));
++
++    const double bytes = 3.0 * N * V * 4;
++    report("K6 fused classifier", median_ms(base, 20), median_ms(fast, 20), bytes, e32, e16);
++    float th = median_ms([&]() { task1::fused_classifier<__half>(hl, hloss, ones, tgt, N, V, P); }, 20);
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, fp16 storage)", "", th * 1e3, "", 3.0 * N * V * 2 / (th * 1e-3) / 1e9);
++    float t512 = median_ms([&]() { task1::fused_classifier<float>(l1, loss1, nullptr, tgt, N, V, P, 512); }, 20);
++    printf("%-34s %9s %9.1f %8s %8.1f\n", "   (same, 512 threads/block)", "", t512 * 1e3, "", bytes / (t512 * 1e-3) / 1e9);
++    for (void* p : std::vector<void*>{src, tgt, l0, l1, loss0, loss1, ones, hl, hloss}) { cudaCheck(cudaFree(p)); }
++}
++
++int main(int argc, char** argv) {
++    int N = argc > 1 ? atoi(argv[1]) : 4096;
++    const int C = 768;
++    cudaDeviceProp prop;
++    cudaCheck(cudaGetDeviceProperties(&prop, 0));
++    printf("device %s, N=%d rows, C=%d\n\n", prop.name, N, C);
++    printf("%-34s %9s %9s %8s %8s   %-7s   %-7s\n", "kernel", "base us", "task1 us", "speedup", "GB/s", "err32", "err16");
++    test_residual_layernorm(N, C);
++    test_gelu_bias(N, 4 * C);
++    test_bias(N, C);
++    test_bias(N, 3 * C);
++    test_bias(N, 4 * C);
++    test_layernorm_backward(N, C);
++    const int T = N < 1024 ? N : 1024;
++    test_softmax(12 * (N / T), T);
++    test_classifier(N, 50257, 50304);
++    printf("\n%s (%d failing)\n", failures == 0 ? "ALL PASS" : "SOME FAIL", failures);
++    return failures == 0 ? 0 : 1;
++}
+diff --git a/dev/task1/grad_check.cu b/dev/task1/grad_check.cu
+new file mode 100755
+index 0000000..db419c6
+--- /dev/null
++++ b/dev/task1/grad_check.cu
+@@ -0,0 +1,63 @@
++/*
++Per-tensor gradient check against the PyTorch debug state, TF32 off:
++rel = max|ours - pytorch| / max|pytorch|.
++*/
++#define TESTING
++#include "../../train_gpt2_fp32.cu"
++
++static const char* names[NUM_PARAMETER_TENSORS] = {
++    "wte", "wpe", "ln1w", "ln1b", "qkvw", "qkvb", "attprojw", "attprojb",
++    "ln2w", "ln2b", "fcw", "fcb", "fcprojw", "fcprojb", "lnfw", "lnfb"};
++
++int main() {
++    cudaCheck(cudaSetDevice(0));
++    cublasCheck(cublasCreate(&cublas_handle));
++    cublas_compute_type = CUBLAS_COMPUTE_32F;
++    cublasCheck(cublasSetMathMode(cublas_handle, CUBLAS_DEFAULT_MATH)); // TF32 off
++
++    GPT2 model;
++    gpt2_build_from_checkpoint(&model, "gpt2_124M.bin");
++
++    FILE* f = fopenCheck("gpt2_124M_debug_state.bin", "rb");
++    int header[256];
++    freadCheck(header, sizeof(int), 256, f);
++    if (header[0] != 20240327 || header[1] != 2) { printf("bad debug state file\n"); return 1; }
++    int B = header[2], T = header[3], V = model.config.vocab_size;
++    int* x = (int*)mallocCheck(B * T * sizeof(int));
++    int* y = (int*)mallocCheck(B * T * sizeof(int));
++    float* logits = (float*)mallocCheck((size_t)B * T * V * sizeof(float));
++    float loss_ref;
++    float* g_ref = (float*)mallocCheck(model.num_parameters * sizeof(float));
++    freadCheck(x, sizeof(int), B * T, f);
++    freadCheck(y, sizeof(int), B * T, f);
++    freadCheck(logits, sizeof(float), (size_t)B * T * V, f);
++    freadCheck(&loss_ref, sizeof(float), 1, f);
++    freadCheck(g_ref, sizeof(float), model.num_parameters, f);
++    fcloseCheck(f);
++
++    gpt2_forward(&model, x, y, B, T);
++    gpt2_zero_grad(&model);
++    gpt2_backward(&model);
++    cudaCheck(cudaDeviceSynchronize());
++
++    float* g = (float*)mallocCheck(model.num_parameters * sizeof(float));
++    cudaCheck(cudaMemcpy(g, model.grads_memory, model.num_parameters * sizeof(float), cudaMemcpyDeviceToHost));
++
++    printf("build: %s, B=%d T=%d, loss %.6f (pytorch %.6f)\n", USE_TASK1 ? "task1" : "base", B, T, model.mean_loss, loss_ref);
++    printf("%-10s %12s %12s %10s\n", "tensor", "max|ref|", "max|diff|", "rel");
++    size_t off = 0;
++    double worst = 0.0;
++    for (int t = 0; t < NUM_PARAMETER_TENSORS; t++) {
++        double mref = 0.0, mdiff = 0.0;
++        for (size_t i = off; i < off + model.param_sizes[t]; i++) {
++            mref = fmax(mref, fabs(g_ref[i]));
++            mdiff = fmax(mdiff, fabs(g[i] - g_ref[i]));
++        }
++        double rel = mdiff / (mref > 0 ? mref : 1.0);
++        worst = fmax(worst, rel);
++        printf("%-10s %12.3e %12.3e %10.2e\n", names[t], mref, mdiff, rel);
++        off += model.param_sizes[t];
++    }
++    printf("worst rel %.2e\n", worst);
++    return 0;
++}
+diff --git a/llmc/task1_kernels.cuh b/llmc/task1_kernels.cuh
+new file mode 100755
+index 0000000..afce60f
+--- /dev/null
++++ b/llmc/task1_kernels.cuh
+@@ -0,0 +1,629 @@
++/*
++Task 1 kernels for train_gpt2_fp32.cu. floatX = float or __half; accumulation,
++mean/rstd and parameter gradients are FP32.
++
++  K1 residual_layernorm_forward  residual add + LayerNorm
++  K2 bias_backward               dbias
++     gelu_backward_bias          GELU backward + dbias
++  K3 layernorm_backward
++  K4 softmax_forward             causal attention softmax
++  K5 softmax_backward
++  K6 fused_classifier            softmax + loss + dlogits
++*/
++#pragma once
++#include <assert.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <cuda_runtime.h>
++#include <cuda_fp16.h>
++
++namespace task1 {
++
++#define TASK1_CHECK(call) do { cudaError_t e_ = (call); if (e_ != cudaSuccess) { \
++    fprintf(stderr, "[task1 CUDA error] %s at %s:%d\n", cudaGetErrorString(e_), __FILE__, __LINE__); \
++    exit(EXIT_FAILURE); } } while (0)
++
++// ----------------------------------------------------------------------------
++// helpers
++
++// 4 floats or 8 halves
++template<class T>
++struct alignas(16) Packed128 {
++    static constexpr int size = 16 / sizeof(T);
++    T payload[size];
++    __device__ __forceinline__ T& operator[](int i) { return payload[i]; }
++    __device__ __forceinline__ const T& operator[](int i) const { return payload[i]; }
++};
++
++template<class T>
++__device__ __forceinline__ Packed128<T> load128(const T* p) {
++    return *reinterpret_cast<const Packed128<T>*>(p);
++}
++// evict-first variants
++template<class T>
++__device__ __forceinline__ Packed128<T> load128cs(const T* p) {
++    int4 bits = __ldcs(reinterpret_cast<const int4*>(p));
++    Packed128<T> r;
++    memcpy(&r, &bits, sizeof(bits));
++    return r;
++}
++template<class T>
++__device__ __forceinline__ void store128(T* p, const Packed128<T>& v) {
++    *reinterpret_cast<Packed128<T>*>(p) = v;
++}
++template<class T>
++__device__ __forceinline__ void store128cs(T* p, const Packed128<T>& v) {
++    int4 bits;
++    memcpy(&bits, &v, sizeof(bits));
++    __stcs(reinterpret_cast<int4*>(p), bits);
++}
++
++__device__ __forceinline__ float warp_sum(float v) {
++    #pragma unroll
++    for (int o = 16; o > 0; o >>= 1) { v += __shfl_xor_sync(0xffffffff, v, o); }
++    return v;
++}
++
++// same formula as gelu_backward_kernel in train_gpt2_fp32.cu
++__device__ __forceinline__ float gelu_grad(float x) {
++    const float s = 0.7978845608028654f; // sqrt(2/pi)
++    float cube = 0.044715f * x * x * x;
++    float tanh_arg = s * (x + cube);
++    float tanh_out = tanhf(tanh_arg);
++    float cosh_out = coshf(tanh_arg);
++    float sech_out = 1.0f / (cosh_out * cosh_out);
++    return 0.5f * (1.0f + tanh_out) + x * 0.5f * sech_out * s * (1.0f + 3.0f * 0.044715f * x * x);
++}
++
++inline int device_attr(cudaDeviceAttr a) {
++    int dev = 0, v = 0;
++    TASK1_CHECK(cudaGetDevice(&dev));
++    TASK1_CHECK(cudaDeviceGetAttribute(&v, a, dev));
++    return v;
++}
++inline int num_sms() { static int n = device_attr(cudaDevAttrMultiProcessorCount); return n; }
++inline int max_threads_per_sm() { static int n = device_attr(cudaDevAttrMaxThreadsPerMultiProcessor); return n; }
++
++// partial sums of bias_backward
++inline float* scratch_floats(size_t n) {
++    static float* buf = nullptr;
++    static size_t cap = 0;
++    if (n > cap) {
++        if (buf != nullptr) { TASK1_CHECK(cudaFree(buf)); }
++        TASK1_CHECK(cudaMalloc(&buf, n * sizeof(float)));
++        cap = n;
++    }
++    return buf;
++}
++
++// ----------------------------------------------------------------------------
++// K1: residual = inp1 + inp2, normed = LN(residual). inp2 == nullptr: plain LN of inp1.
++// One warp per row, row staged in shared memory.
++
++template<typename floatX>
++__global__ void __launch_bounds__(256)
++residual_layernorm_forward_kernel(floatX* __restrict__ residual, floatX* __restrict__ normed,
++                                  float* __restrict__ mean, float* __restrict__ rstd,
++                                  const floatX* __restrict__ inp1, const floatX* __restrict__ inp2,
++                                  const floatX* __restrict__ weight, const floatX* __restrict__ bias,
++                                  int N, int C) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    extern __shared__ float4 smem4[];
++    const int warp = threadIdx.x / 32;
++    const int lane = threadIdx.x % 32;
++    const int row = blockIdx.x * (blockDim.x / 32) + warp;
++    if (row >= N) { return; }
++    float* xs = reinterpret_cast<float*>(smem4) + (size_t)warp * C;
++    const size_t off = (size_t)row * C;
++
++    float sum = 0.0f;
++    for (int c = lane * S; c < C; c += 32 * S) {
++        x128 a = load128cs(inp1 + off + c);
++        float v[S];
++        if (inp2 != nullptr) {
++            x128 b = load128cs(inp2 + off + c);
++            x128 r;
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                r[k] = (floatX)((float)a[k] + (float)b[k]);
++                v[k] = (float)r[k];
++            }
++            store128(residual + off + c, r);
++        } else {
++            #pragma unroll
++            for (int k = 0; k < S; k++) { v[k] = (float)a[k]; }
++        }
++        #pragma unroll
++        for (int k = 0; k < S; k += 4) {
++            *reinterpret_cast<float4*>(xs + c + k) = make_float4(v[k], v[k + 1], v[k + 2], v[k + 3]);
++            sum += (v[k] + v[k + 1]) + (v[k + 2] + v[k + 3]);
++        }
++    }
++    __syncwarp();
++    const float m = warp_sum(sum) / C;
++
++    float var = 0.0f;
++    for (int c = lane; c < C; c += 32) {
++        float d = xs[c] - m;
++        var += d * d;
++    }
++    const float s = rsqrtf(warp_sum(var) / C + 1e-5f);
++
++    for (int c = lane * S; c < C; c += 32 * S) {
++        x128 w = load128(weight + c);
++        x128 b = load128(bias + c);
++        x128 o;
++        #pragma unroll
++        for (int k = 0; k < S; k += 4) {
++            float4 x4 = *reinterpret_cast<const float4*>(xs + c + k);
++            o[k]     = (floatX)(s * (x4.x - m) * (float)w[k]     + (float)b[k]);
++            o[k + 1] = (floatX)(s * (x4.y - m) * (float)w[k + 1] + (float)b[k + 1]);
++            o[k + 2] = (floatX)(s * (x4.z - m) * (float)w[k + 2] + (float)b[k + 2]);
++            o[k + 3] = (floatX)(s * (x4.w - m) * (float)w[k + 3] + (float)b[k + 3]);
++        }
++        store128cs(normed + off + c, o);
++    }
++    if (lane == 0) {
++        if (mean != nullptr) { __stcs(mean + row, m); }
++        if (rstd != nullptr) { __stcs(rstd + row, s); }
++    }
++}
++
++template<typename floatX>
++void residual_layernorm_forward(floatX* residual, floatX* normed, float* mean, float* rstd,
++                                const floatX* inp1, const floatX* inp2,
++                                const floatX* weight, const floatX* bias,
++                                int N, int C, cudaStream_t stream = 0) {
++    constexpr int block_size = 256;
++    constexpr int warps = block_size / 32;
++    assert(C % Packed128<floatX>::size == 0 && C % 4 == 0);
++    const size_t smem = (size_t)warps * C * sizeof(float);
++    if (smem > 48 * 1024) {
++        TASK1_CHECK(cudaFuncSetAttribute(residual_layernorm_forward_kernel<floatX>,
++                                         cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
++    }
++    const int grid = (N + warps - 1) / warps;
++    residual_layernorm_forward_kernel<floatX><<<grid, block_size, smem, stream>>>(
++        residual, normed, mean, rstd, inp1, inp2, weight, bias, N, C);
++    TASK1_CHECK(cudaGetLastError());
++}
++
++// ----------------------------------------------------------------------------
++// K2: dbias += column sums of dout; with GELU, dout = gelu'(pre_gelu) * dout first.
++// Per-block partial sums, then a fixed-order finalize.
++
++template<typename floatX, bool GELU, int BY>
++__global__ void __launch_bounds__(32 * BY)
++bias_backward_kernel(float* __restrict__ partial, floatX* dout, const floatX* __restrict__ pre_gelu,
++                     int N, int OC) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    __shared__ float sm[BY][32 * S];
++    const int col = (blockIdx.x * 32 + threadIdx.x) * S;
++
++    float acc[S];
++    #pragma unroll
++    for (int k = 0; k < S; k++) { acc[k] = 0.0f; }
++
++    if (col < OC) {
++        for (int r = blockIdx.y * BY + threadIdx.y; r < N; r += gridDim.y * BY) {
++            const size_t o = (size_t)r * OC + col;
++            x128 d = load128(dout + o);
++            if constexpr (GELU) {
++                x128 x = load128cs(pre_gelu + o);
++                #pragma unroll
++                for (int k = 0; k < S; k++) { d[k] = (floatX)(gelu_grad((float)x[k]) * (float)d[k]); }
++                store128(dout + o, d);
++            }
++            #pragma unroll
++            for (int k = 0; k < S; k++) { acc[k] += (float)d[k]; }
++        }
++    }
++    #pragma unroll
++    for (int k = 0; k < S; k++) { sm[threadIdx.y][threadIdx.x * S + k] = acc[k]; }
++    __syncthreads();
++    if (threadIdx.y == 0 && col < OC) {
++        #pragma unroll
++        for (int k = 0; k < S; k++) {
++            float t = 0.0f;
++            #pragma unroll
++            for (int y = 0; y < BY; y++) { t += sm[y][threadIdx.x * S + k]; }
++            partial[(size_t)blockIdx.y * OC + col + k] = t;
++        }
++    }
++}
++
++__global__ void bias_finalize_kernel(float* __restrict__ dbias, const float* __restrict__ partial, int GY, int OC) {
++    const int c = blockIdx.x * blockDim.x + threadIdx.x;
++    if (c >= OC) { return; }
++    float t = 0.0f;
++    for (int y = 0; y < GY; y++) { t += partial[(size_t)y * OC + c]; }
++    dbias[c] += t;
++}
++
++template<typename floatX, bool GELU>
++void bias_backward_impl(float* dbias, floatX* dout, const floatX* pre_gelu, int N, int OC, cudaStream_t stream) {
++    constexpr int BY = 8;
++    constexpr int S = Packed128<floatX>::size;
++    assert(OC % S == 0);
++    const int gx = (OC + 32 * S - 1) / (32 * S);
++    const int target_blocks = 2 * num_sms() * (max_threads_per_sm() / (32 * BY));
++    int gy = target_blocks / gx;
++    gy = gy < 1 ? 1 : gy;
++    const int max_gy = (N + BY - 1) / BY;
++    gy = gy > max_gy ? max_gy : gy;
++    float* partial = scratch_floats((size_t)gy * OC);
++    bias_backward_kernel<floatX, GELU, BY><<<dim3(gx, gy), dim3(32, BY), 0, stream>>>(partial, dout, pre_gelu, N, OC);
++    TASK1_CHECK(cudaGetLastError());
++    bias_finalize_kernel<<<(OC + 255) / 256, 256, 0, stream>>>(dbias, partial, gy, OC);
++    TASK1_CHECK(cudaGetLastError());
++}
++
++// dout: N x OC
++template<typename floatX>
++void bias_backward(float* dbias, const floatX* dout, int N, int OC, cudaStream_t stream = 0) {
++    bias_backward_impl<floatX, false>(dbias, const_cast<floatX*>(dout), nullptr, N, OC, stream);
++}
++
++// in place on dinout
++template<typename floatX>
++void gelu_backward_bias(floatX* dinout, const floatX* pre_gelu, float* dbias, int N, int OC, cudaStream_t stream = 0) {
++    bias_backward_impl<floatX, true>(dbias, dinout, pre_gelu, N, OC, stream);
++}
++
++// ----------------------------------------------------------------------------
++// K3: LayerNorm backward, accumulating into dinp, dweight, dbias.
++// Persistent grid, one warp per row, rows in registers.
++
++template<typename floatX, int CHUNKS>
++__global__ void __launch_bounds__(256)
++layernorm_backward_kernel(floatX* __restrict__ dinp, float* __restrict__ dweight, float* __restrict__ dbias,
++                          const floatX* __restrict__ dout, const floatX* __restrict__ inp,
++                          const floatX* __restrict__ weight,
++                          const float* __restrict__ mean, const float* __restrict__ rstd,
++                          int N, int C) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    extern __shared__ float sh[]; // [0, C): dbias, [C, 2C): dweight
++    for (int i = threadIdx.x; i < 2 * C; i += blockDim.x) { sh[i] = 0.0f; }
++    __syncthreads();
++
++    const int lane = threadIdx.x % 32;
++    const int warps_per_block = blockDim.x / 32;
++    const int first_row = blockIdx.x * warps_per_block + threadIdx.x / 32;
++    const int row_stride = gridDim.x * warps_per_block;
++
++    float dw[CHUNKS][S], db[CHUNKS][S];
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        #pragma unroll
++        for (int k = 0; k < S; k++) { dw[i][k] = 0.0f; db[i][k] = 0.0f; }
++    }
++
++    for (int row = first_row; row < N; row += row_stride) {
++        const size_t off = (size_t)row * C;
++        const float m = mean[row];
++        const float s = rstd[row];
++        x128 d[CHUNKS], x[CHUNKS];
++        #pragma unroll
++        for (int i = 0; i < CHUNKS; i++) {
++            const int c = (i * 32 + lane) * S;
++            d[i] = load128cs(dout + off + c);
++            x[i] = load128cs(inp + off + c);
++        }
++        float sum_dn = 0.0f, sum_dn_n = 0.0f;
++        #pragma unroll
++        for (int i = 0; i < CHUNKS; i++) {
++            const x128 w = load128(weight + (i * 32 + lane) * S);
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                const float dv = (float)d[i][k];
++                const float n = ((float)x[i][k] - m) * s;
++                const float dn = (float)w[k] * dv;
++                sum_dn += dn;
++                sum_dn_n += dn * n;
++                db[i][k] += dv;
++                dw[i][k] += n * dv;
++            }
++        }
++        const float mean_dn = warp_sum(sum_dn) / C;
++        const float mean_dn_n = warp_sum(sum_dn_n) / C;
++        #pragma unroll
++        for (int i = 0; i < CHUNKS; i++) {
++            const int c = (i * 32 + lane) * S;
++            const x128 w = load128(weight + c);
++            x128 di = load128(dinp + off + c);
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                const float n = ((float)x[i][k] - m) * s;
++                const float dn = (float)w[k] * (float)d[i][k];
++                di[k] = (floatX)((float)di[k] + (dn - mean_dn - n * mean_dn_n) * s);
++            }
++            store128(dinp + off + c, di);
++        }
++    }
++
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        const int c = (i * 32 + lane) * S;
++        #pragma unroll
++        for (int k = 0; k < S; k++) {
++            atomicAdd(&sh[c + k], db[i][k]);
++            atomicAdd(&sh[C + c + k], dw[i][k]);
++        }
++    }
++    __syncthreads();
++    for (int i = threadIdx.x; i < C; i += blockDim.x) {
++        atomicAdd(&dbias[i], sh[i]);
++        atomicAdd(&dweight[i], sh[C + i]);
++    }
++}
++
++template<typename floatX, int CHUNKS>
++void layernorm_backward_launch(floatX* dinp, float* dweight, float* dbias,
++                               const floatX* dout, const floatX* inp, const floatX* weight,
++                               const float* mean, const float* rstd, int N, int C, cudaStream_t stream) {
++    constexpr int block_size = 256;
++    const size_t smem = 2 * (size_t)C * sizeof(float);
++    static int blocks_per_sm = 0;
++    if (blocks_per_sm == 0) {
++        TASK1_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
++            &blocks_per_sm, layernorm_backward_kernel<floatX, CHUNKS>, block_size, smem));
++        if (blocks_per_sm < 1) { blocks_per_sm = 1; }
++    }
++    int grid = blocks_per_sm * num_sms();
++    const int needed = (N + block_size / 32 - 1) / (block_size / 32);
++    grid = grid > needed ? needed : grid;
++    layernorm_backward_kernel<floatX, CHUNKS><<<grid, block_size, smem, stream>>>(
++        dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C);
++    TASK1_CHECK(cudaGetLastError());
++}
++
++template<typename floatX>
++void layernorm_backward(floatX* dinp, float* dweight, float* dbias,
++                        const floatX* dout, const floatX* inp, const floatX* weight,
++                        const float* mean, const float* rstd, int N, int C, cudaStream_t stream = 0) {
++    constexpr int S = Packed128<floatX>::size;
++    if (C % (32 * S) != 0) {
++        fprintf(stderr, "task1::layernorm_backward needs C %% %d == 0, got C=%d\n", 32 * S, C);
++        exit(EXIT_FAILURE);
++    }
++    switch (C / (32 * S)) {
++        case 1: layernorm_backward_launch<floatX, 1>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 2: layernorm_backward_launch<floatX, 2>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 3: layernorm_backward_launch<floatX, 3>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 4: layernorm_backward_launch<floatX, 4>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 5: layernorm_backward_launch<floatX, 5>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 6: layernorm_backward_launch<floatX, 6>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        case 8: layernorm_backward_launch<floatX, 8>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C, stream); break;
++        default:
++            fprintf(stderr, "task1::layernorm_backward: C=%d not instantiated\n", C);
++            exit(EXIT_FAILURE);
++    }
++}
++
++// ----------------------------------------------------------------------------
++// K4/K5: causal softmax over (B*NH, T, T). One warp per row, row in registers.
++// Writes columns 0..t only; the upper triangle must stay zero.
++
++__device__ __forceinline__ float warp_max(float v) {
++    #pragma unroll
++    for (int o = 16; o > 0; o >>= 1) { v = fmaxf(v, __shfl_xor_sync(0xffffffff, v, o)); }
++    return v;
++}
++
++template<typename floatX, int CHUNKS>
++__global__ void __launch_bounds__(256)
++softmax_forward_kernel(floatX* __restrict__ att, const floatX* __restrict__ preatt,
++                       float scale, int rows, int T) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    const int lane = threadIdx.x % 32;
++    // longest rows first
++    const int row = (gridDim.x - 1 - blockIdx.x) * (blockDim.x / 32) + threadIdx.x / 32;
++    if (row >= rows) { return; }
++    const int t = row % T;
++    const int nchunk = t / S + 1;
++    const size_t off = (size_t)row * T;
++
++    float v[CHUNKS][S];
++    float m = -INFINITY;
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        const int c = i * 32 + lane;
++        if (c < nchunk) {
++            const x128 p = load128cs(preatt + off + c * S);
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                v[i][k] = (c * S + k <= t) ? (float)p[k] : -INFINITY;
++                m = fmaxf(m, v[i][k]);
++            }
++        }
++    }
++    m = warp_max(m);
++    float sum = 0.0f;
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        if (i * 32 + lane < nchunk) {
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                v[i][k] = expf(scale * (v[i][k] - m));
++                sum += v[i][k];
++            }
++        }
++    }
++    const float norm = 1.0f / warp_sum(sum);
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        const int c = i * 32 + lane;
++        if (c < nchunk) {
++            x128 o;
++            #pragma unroll
++            for (int k = 0; k < S; k++) { o[k] = (floatX)(v[i][k] * norm); }
++            store128cs(att + off + c * S, o);
++        }
++    }
++}
++
++template<typename floatX, int CHUNKS>
++__global__ void __launch_bounds__(256)
++softmax_backward_kernel(floatX* __restrict__ dpreatt, const floatX* __restrict__ datt,
++                        const floatX* __restrict__ att, float scale, int rows, int T) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    const int lane = threadIdx.x % 32;
++    const int row = (gridDim.x - 1 - blockIdx.x) * (blockDim.x / 32) + threadIdx.x / 32;
++    if (row >= rows) { return; }
++    const int t = row % T;
++    const int nchunk = t / S + 1;
++    const size_t off = (size_t)row * T;
++
++    x128 a[CHUNKS], d[CHUNKS];
++    float s = 0.0f;
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        const int c = i * 32 + lane;
++        if (c < nchunk) {
++            a[i] = load128cs(att + off + c * S);
++            d[i] = load128cs(datt + off + c * S);
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                if (c * S + k <= t) { s += (float)a[i][k] * (float)d[i][k]; }
++            }
++        }
++    }
++    s = warp_sum(s);
++    #pragma unroll
++    for (int i = 0; i < CHUNKS; i++) {
++        const int c = i * 32 + lane;
++        if (c < nchunk) {
++            x128 o;
++            #pragma unroll
++            for (int k = 0; k < S; k++) {
++                o[k] = (c * S + k <= t) ? (floatX)(scale * (float)a[i][k] * ((float)d[i][k] - s)) : (floatX)0.0f;
++            }
++            store128cs(dpreatt + off + c * S, o);
++        }
++    }
++}
++
++template<typename floatX, int CHUNKS>
++void softmax_launch(bool backward, floatX* out, const floatX* in1, const floatX* in2,
++                    float scale, int rows, int T, cudaStream_t stream) {
++    constexpr int block_size = 256;
++    const int grid = (rows + block_size / 32 - 1) / (block_size / 32);
++    if (backward) {
++        softmax_backward_kernel<floatX, CHUNKS><<<grid, block_size, 0, stream>>>(out, in1, in2, scale, rows, T);
++    } else {
++        softmax_forward_kernel<floatX, CHUNKS><<<grid, block_size, 0, stream>>>(out, in1, scale, rows, T);
++    }
++    TASK1_CHECK(cudaGetLastError());
++}
++
++template<typename floatX>
++void softmax_dispatch(bool backward, floatX* out, const floatX* in1, const floatX* in2,
++                      float scale, int BNH, int T, cudaStream_t stream) {
++    constexpr int S = Packed128<floatX>::size;
++    const int chunks = (T + 32 * S - 1) / (32 * S);
++    if (T % S != 0 || chunks > 8) {
++        fprintf(stderr, "task1::softmax needs T %% %d == 0 and T <= %d, got T=%d\n", S, 8 * 32 * S, T);
++        exit(EXIT_FAILURE);
++    }
++    const int rows = BNH * T;
++    if (chunks <= 1)      { softmax_launch<floatX, 1>(backward, out, in1, in2, scale, rows, T, stream); }
++    else if (chunks <= 2) { softmax_launch<floatX, 2>(backward, out, in1, in2, scale, rows, T, stream); }
++    else if (chunks <= 4) { softmax_launch<floatX, 4>(backward, out, in1, in2, scale, rows, T, stream); }
++    else                  { softmax_launch<floatX, 8>(backward, out, in1, in2, scale, rows, T, stream); }
++}
++
++template<typename floatX>
++void softmax_forward(floatX* att, const floatX* preatt, float scale, int BNH, int T, cudaStream_t stream = 0) {
++    softmax_dispatch<floatX>(false, att, preatt, nullptr, scale, BNH, T, stream);
++}
++
++template<typename floatX>
++void softmax_backward(floatX* dpreatt, const floatX* datt, const floatX* att, float scale, int BNH, int T,
++                      cudaStream_t stream = 0) {
++    softmax_dispatch<floatX>(true, dpreatt, datt, att, scale, BNH, T, stream);
++}
++
++// ----------------------------------------------------------------------------
++// K6: losses = -log softmax(logits)[target]; logits <- (softmax - onehot) * dloss.
++// One block per row; pass 1 back to front, pass 2 front to back. Padding V..P-1 untouched.
++
++template<typename floatX>
++__global__ void __launch_bounds__(1024)
++fused_classifier_kernel(floatX* __restrict__ logits, float* __restrict__ losses,
++                        const float* __restrict__ dlosses, const int* __restrict__ targets,
++                        int N, int V, int P) {
++    using x128 = Packed128<floatX>;
++    constexpr int S = x128::size;
++    __shared__ float sh_max[32];
++    __shared__ float sh_sum[32];
++    const int row = blockIdx.x;
++    floatX* x = logits + (size_t)row * P;
++    const int nfull = V / S;
++
++    float m = -INFINITY, s = 0.0f;
++    for (int c = nfull - 1 - (int)threadIdx.x; c >= 0; c -= blockDim.x) {
++        const x128 p = load128(x + c * S);
++        float cm = (float)p[0];
++        #pragma unroll
++        for (int k = 1; k < S; k++) { cm = fmaxf(cm, (float)p[k]); }
++        if (cm > m) { s *= expf(m - cm); m = cm; }
++        #pragma unroll
++        for (int k = 0; k < S; k++) { s += expf((float)p[k] - m); }
++    }
++    for (int j = nfull * S + threadIdx.x; j < V; j += blockDim.x) {
++        const float v = (float)x[j];
++        if (v > m) { s *= expf(m - v); m = v; }
++        s += expf(v - m);
++    }
++
++    const int warp = threadIdx.x / 32, lane = threadIdx.x % 32, nwarps = blockDim.x / 32;
++    float r = warp_max(m);
++    if (lane == 0) { sh_max[warp] = r; }
++    __syncthreads();
++    const float gmax = warp_max(lane < nwarps ? sh_max[lane] : -INFINITY);
++    s *= expf(m - gmax);
++    r = warp_sum(s);
++    if (lane == 0) { sh_sum[warp] = r; }
++    __syncthreads();
++    const float inv_sum = 1.0f / warp_sum(lane < nwarps ? sh_sum[lane] : 0.0f);
++
++    const int ix = targets[row];
++    const float dloss = dlosses != nullptr ? dlosses[row] : 1.0f / N;
++    for (int c = threadIdx.x; c < nfull; c += blockDim.x) {
++        const x128 p = load128cs(x + c * S);
++        x128 o;
++        #pragma unroll
++        for (int k = 0; k < S; k++) {
++            float prob = expf((float)p[k] - gmax) * inv_sum;
++            if (c * S + k == ix) { losses[row] = -logf(prob); prob -= 1.0f; }
++            o[k] = (floatX)(prob * dloss);
++        }
++        store128(x + c * S, o);
++    }
++    for (int j = nfull * S + threadIdx.x; j < V; j += blockDim.x) {
++        float prob = expf((float)x[j] - gmax) * inv_sum;
++        if (j == ix) { losses[row] = -logf(prob); prob -= 1.0f; }
++        x[j] = (floatX)(prob * dloss);
++    }
++}
++
++// dlosses == nullptr: dloss = 1/N
++template<typename floatX>
++void fused_classifier(floatX* logits, float* losses, const float* dlosses, const int* targets,
++                      int N, int V, int P, int block_size = 1024, cudaStream_t stream = 0) {
++    constexpr int S = Packed128<floatX>::size;
++    if (P % S != 0) {
++        fprintf(stderr, "task1::fused_classifier needs P %% %d == 0, got P=%d\n", S, P);
++        exit(EXIT_FAILURE);
++    }
++    fused_classifier_kernel<floatX><<<N, block_size, 0, stream>>>(logits, losses, dlosses, targets, N, V, P);
++    TASK1_CHECK(cudaGetLastError());
++}
++
++} // namespace task1
+diff --git a/profile_gpt2_fp32.cu b/profile_gpt2_fp32.cu
+new file mode 100644
+index 0000000..cb3d116
+--- /dev/null
++++ b/profile_gpt2_fp32.cu
+@@ -0,0 +1,72 @@
++/*
++Profiling program for train_gpt2_fp32.cu.
++Usage: ./profile_gpt2fp32cu [-b B] [-t T] [-l num_layers] [-n profiled_steps]
++*/
++#define TESTING
++#include "train_gpt2_fp32.cu"
++#include <cuda_profiler_api.h>
++
++int main(int argc, char *argv[]) {
++    int B = 4, T = 1024, L = -1, steps = 1;
++    for (int i = 1; i + 1 < argc; i += 2) {
++        if (argv[i][0] != '-') { continue; }
++        if (argv[i][1] == 'b') { B = atoi(argv[i+1]); }
++        else if (argv[i][1] == 't') { T = atoi(argv[i+1]); }
++        else if (argv[i][1] == 'l') { L = atoi(argv[i+1]); }
++        else if (argv[i][1] == 'n') { steps = atoi(argv[i+1]); }
++    }
++
++    cudaCheck(cudaSetDevice(0));
++    cudaDeviceProp deviceProp;
++    cudaGetDeviceProperties(&deviceProp, 0);
++    cublasCheck(cublasCreate(&cublas_handle));
++    // as in train_gpt2_fp32.cu
++    int enable_tf32 = deviceProp.major >= 8 ? 1 : 0;
++    cublas_compute_type = enable_tf32 ? CUBLAS_COMPUTE_32F_FAST_TF32 : CUBLAS_COMPUTE_32F;
++    cublasCheck(cublasSetMathMode(cublas_handle, enable_tf32 ? CUBLAS_TF32_TENSOR_OP_MATH : CUBLAS_DEFAULT_MATH));
++
++    GPT2 model;
++    gpt2_build_from_checkpoint(&model, "gpt2_124M.bin");
++    if (L > 0) { model.config.num_layers = L; }
++    printf("device %s | TF32 %s | B %d T %d layers %d steps %d\n", deviceProp.name,
++           enable_tf32 ? "on" : "off", B, T, model.config.num_layers, steps);
++
++    int V = model.config.vocab_size;
++    int* x = (int*)mallocCheck(B * T * sizeof(int));
++    int* y = (int*)mallocCheck(B * T * sizeof(int));
++    for (int i = 0; i < B * T; i++) { x[i] = i % V; y[i] = (i + 1) % V; }
++
++    // warm-up step
++    gpt2_forward(&model, x, y, B, T);
++    gpt2_zero_grad(&model);
++    gpt2_backward(&model);
++    gpt2_update(&model, 1e-4f, 0.9f, 0.999f, 1e-8f, 0.0f, 1);
++    cudaCheck(cudaDeviceSynchronize());
++
++    cudaEvent_t start, stop;
++    cudaCheck(cudaEventCreate(&start));
++    cudaCheck(cudaEventCreate(&stop));
++    cudaCheck(cudaProfilerStart());
++    cudaCheck(cudaEventRecord(start));
++    for (int s = 0; s < steps; s++) {
++        gpt2_forward(&model, x, y, B, T);
++        gpt2_zero_grad(&model);
++        gpt2_backward(&model);
++        gpt2_update(&model, 1e-4f, 0.9f, 0.999f, 1e-8f, 0.0f, s + 2);
++    }
++    cudaCheck(cudaEventRecord(stop));
++    cudaCheck(cudaEventSynchronize(stop));
++    cudaCheck(cudaProfilerStop());
++    float ms = 0.0f;
++    cudaCheck(cudaEventElapsedTime(&ms, start, stop));
++    printf("mean step time %.3f ms (%d steps), loss %f\n", ms / steps, steps, model.mean_loss);
++
++    size_t free_b = 0, total_b = 0;
++    cudaCheck(cudaMemGetInfo(&free_b, &total_b));
++    printf("device memory in use %zu MiB of %zu MiB\n", (total_b - free_b) >> 20, total_b >> 20);
++
++    free(x); free(y);
++    gpt2_free(&model);
++    cublasCheck(cublasDestroy(cublas_handle));
++    return 0;
++}
+diff --git a/tools/gemm_tflops.py b/tools/gemm_tflops.py
+new file mode 100755
+index 0000000..809ffbe
+--- /dev/null
++++ b/tools/gemm_tflops.py
+@@ -0,0 +1,49 @@
++"""GEMM TFLOPS of one GPT-2 124M training step, from an nsys kern_sum CSV.
++
++Usage: python3 tools/gemm_tflops.py <kern.csv> <profiled steps> <B> <T> [SM clock MHz]
++"""
++import csv
++import sys
++
++L, C, NH, VP = 12, 768, 12, 50304
++LANES, BOOST_MHZ = 2560, 1590
++
++
++def main():
++    path, steps, B, T = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
++    clock = float(sys.argv[5]) if len(sys.argv) > 5 else None
++    BT = B * T
++    lin_fwd = L * 2 * BT * C * (3 * C + C + 4 * C + 4 * C) + 2 * BT * C * VP
++    att_fwd = L * 2 * (2 * BT * T * C)
++    flops = {
++        "matmul_forward_kernel4": lin_fwd,
++        "cuBLAS": att_fwd + 2 * lin_fwd + 2 * att_fwd,
++    }
++    t = {"matmul_forward_kernel4": 0.0, "cuBLAS": 0.0}
++    for r in csv.DictReader(open(path)):
++        n = r["Name"].lower()
++        if "matmul_forward_kernel4" in n:
++            t["matmul_forward_kernel4"] += float(r["Total Time (ns)"]) / steps
++        elif any(k in n for k in ("gemm", "cutlass", "splitkreduce")):
++            t["cuBLAS"] += float(r["Total Time (ns)"]) / steps
++    flops["all GEMMs"] = sum(flops.values())
++    t["all GEMMs"] = sum(t.values())
++
++    peak_boost = LANES * 2 * BOOST_MHZ * 1e6 / 1e12
++    head = f"{'':24s} {'GFLOP/step':>10s} {'ms/step':>9s} {'TFLOPS':>7s} {'% peak@1590':>11s}"
++    if clock:
++        peak_clk = LANES * 2 * clock * 1e6 / 1e12
++        head += f" {'% peak@' + str(int(clock)):>11s}"
++    print(f"B={B} T={T}; FP32 peak {peak_boost:.2f} TFLOPS at {BOOST_MHZ} MHz"
++          + (f", {peak_clk:.2f} TFLOPS at the measured {clock:.0f} MHz" if clock else ""))
++    print(head)
++    for k in ("matmul_forward_kernel4", "cuBLAS", "all GEMMs"):
++        tf = flops[k] / (t[k] * 1e-9) / 1e12 if t[k] else float("nan")
++        line = f"{k:24s} {flops[k] / 1e9:10.1f} {t[k] / 1e6:9.2f} {tf:7.2f} {tf / peak_boost * 100:10.1f}%"
++        if clock:
++            line += f" {tf / peak_clk * 100:10.1f}%"
++        print(line)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/kern_summary.py b/tools/kern_summary.py
+new file mode 100755
+index 0000000..e043316
+--- /dev/null
++++ b/tools/kern_summary.py
+@@ -0,0 +1,56 @@
++"""Kernel time per step by category, from an nsys cuda_gpu_kern_sum CSV.
++
++Usage: python3 tools/kern_summary.py <kern_sum.csv> <num_profiled_steps> [top_n]
++"""
++import csv
++import sys
++
++CATEGORIES = [
++    # first match wins
++    ("GEMM (cuBLAS)", ["gemm", "sgemm", "cutlass", "ampere_", "turing_", "volta_", "sm80_", "sm75_", "splitKreduce"]),
++    ("GEMM (matmul_forward_kernel4)", ["matmul_forward_kernel4"]),
++    ("T1 residual + layernorm fwd", ["residual_forward", "layernorm_forward"]),
++    ("T1 layernorm bwd", ["layernorm_backward"]),
++    ("T1 gelu bwd + bias bwd", ["gelu_backward", "matmul_backward_bias", "bias_backward_kernel", "bias_finalize"]),
++    ("T1 softmax fwd", ["softmax_forward"]),
++    ("T1 softmax bwd", ["softmax_autoregressive_backward", "softmax_backward_kernel"]),
++    ("T1 fused_classifier", ["fused_classifier"]),
++    ("gelu fwd", ["gelu_forward"]),
++    ("permute/unpermute", ["permute"]),
++    ("encoder", ["encoder_"]),
++    ("adamw", ["adamw"]),
++]
++
++
++def category(name):
++    low = name.lower()
++    for cat, keys in CATEGORIES:
++        if any(k.lower() in low for k in keys):
++            return cat
++    return "other: " + name.split("(")[0][:40]
++
++
++def main():
++    path, steps = sys.argv[1], int(sys.argv[2])
++    top_n = int(sys.argv[3]) if len(sys.argv) > 3 else 25
++    rows = list(csv.DictReader(open(path)))
++    tot = sum(float(r["Total Time (ns)"]) for r in rows)
++    print(f"GPU kernel time per step: {tot / steps / 1e6:.2f} ms\n")
++
++    cats = {}
++    for r in rows:
++        c = category(r["Name"])
++        cats[c] = cats.get(c, 0.0) + float(r["Total Time (ns)"])
++    print("By category:")
++    for c, t in sorted(cats.items(), key=lambda kv: -kv[1]):
++        print(f"  {t / tot * 100:5.1f}%  {t / steps / 1e6:8.2f} ms/step  {c}")
++
++    print(f"\nTop {top_n} kernels:")
++    for r in rows[:top_n]:
++        t = float(r["Total Time (ns)"])
++        n = int(r["Instances"]) // steps
++        print(f"  {t / tot * 100:5.1f}%  {t / steps / 1e6:8.2f} ms/step  x{n:<4d} {r['Name'][:80]}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/make_colab_notebook.py b/tools/make_colab_notebook.py
+new file mode 100755
+index 0000000..ad484dd
+--- /dev/null
++++ b/tools/make_colab_notebook.py
+@@ -0,0 +1,286 @@
++"""Build the Colab T4 notebook with the Task 1 patch embedded.
++
++Usage: python3 tools/make_colab_notebook.py <output.ipynb>
++"""
++import base64
++import json
++import os
++import subprocess
++import sys
++import tempfile
++
++BASE_COMMIT = "f1e2ace"  # upstream karpathy/llm.c
++SOURCES = [
++    ".gitignore", "Makefile", "train_gpt2_fp32.cu", "profile_gpt2_fp32.cu",
++    "llmc/task1_kernels.cuh", "dev/task1/bench_task1.cu", "dev/task1/grad_check.cu",
++    "tools/kern_summary.py", "tools/ncu_bw.py", "tools/gemm_tflops.py", "tools/make_colab_notebook.py",
++]
++
++
++def make_patch():
++    # temporary index, the real one is left alone
++    with tempfile.TemporaryDirectory() as d:
++        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(d, "index"))
++        subprocess.run(["git", "read-tree", BASE_COMMIT], check=True, env=env)
++        subprocess.run(["git", "add", "--"] + SOURCES, check=True, env=env)
++        out = subprocess.run(["git", "diff", "--cached", "--binary", BASE_COMMIT],
++                             check=True, env=env, capture_output=True)
++    return out.stdout
++
++
++def md(text):
++    return {"cell_type": "markdown", "metadata": {}, "source": text.strip("\n").splitlines(True)}
++
++
++def code(text):
++    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
++            "source": text.strip("\n").splitlines(True)}
++
++
++def build(patch_b64):
++    cells = [
++        md("""
++# llm.c FP32 on a T4: baseline vs Task 1 kernels
++
++Runtime: **GPU, T4** (Runtime → Change runtime type). Then Runtime → Run all.
++Takes roughly 20–30 minutes. At the end `results_t4.zip` is downloaded.
++
++What it produces (all in `/content/results`):
++
++| file | content |
++|---|---|
++| `env.txt` | GPU, driver, nvcc |
++| `test_gpt2fp32.txt`, `grad_check_*.txt` | correctness vs PyTorch (both builds) |
++| `bench_task1_t4.txt` | per-kernel unit test + timing, baseline vs Task 1, FP32 and FP16 |
++| `e2e_t4.txt` | full training step time, B=4 T=1024, warm-up then ABBA order; `e2e_clocks.csv` SM clock/temp/power log |
++| `train_*.txt`, `train_*.log` | one epoch of tinyshakespeare per build: tok/s, train/val loss |
++| `kern_*.txt` | nsys per-kernel/category time share per build |
++| `gemm_tflops_*.txt` | GEMM FLOPs, time and TFLOPS vs FP32 peak (boost and measured clock) |
++| `ncu_*.txt` | ncu DRAM throughput of the non-GEMM kernels per build |
++| `*.png` | loss curves and time breakdown |
++
++`*_base` binaries are the same source built with `-DUSE_TASK1=0` (original kernels).
++"""),
++        md("## 1. Environment"),
++        code("""
++%%bash
++mkdir -p /content/results
++{ nvidia-smi --query-gpu=name,compute_cap,memory.total,driver_version,clocks.max.sm --format=csv
++  nvcc --version | tail -2; } | tee /content/results/env.txt
++nvidia-smi --query-gpu=name --format=csv,noheader | grep -q T4 || echo "WARNING: this is not a T4, numbers will not match the report"
++"""),
++        md("## 2. llm.c at the base commit + Task 1 patch"),
++        code(f"""
++import base64, subprocess
++PATCH_B64 = "{patch_b64}"
++open("/content/task1.patch", "wb").write(base64.b64decode(PATCH_B64))
++subprocess.run("rm -rf /content/llm.c && git clone -q https://github.com/karpathy/llm.c.git /content/llm.c && "
++               "cd /content/llm.c && git checkout -q {BASE_COMMIT} && git apply --whitespace=nowarn /content/task1.patch && git status --short",
++               shell=True, check=True)
++"""),
++        code("""
++%%bash
++cd /content/llm.c
++bash dev/download_starter_pack.sh > /dev/null 2>&1
++ls -la gpt2_124M.bin gpt2_124M_debug_state.bin dev/data/tinyshakespeare/
++"""),
++        md("## 3. Build (sm_75)"),
++        code("""
++%%bash
++cd /content/llm.c
++make -j4 train_gpt2fp32cu train_gpt2fp32cu_base test_gpt2fp32cu profile_gpt2fp32cu profile_gpt2fp32cu_base \\
++     bench_task1 grad_check grad_check_base GPU_COMPUTE_CAPABILITY=75 NO_MULTI_GPU=1 USE_CUDNN=0 > /content/results/build.log 2>&1 \\
++  || { tail -30 /content/results/build.log; exit 1; }
++grep -E "spill (stores|loads)" /content/results/build.log | sort | uniq -c
++ls -la train_gpt2fp32cu train_gpt2fp32cu_base profile_gpt2fp32cu profile_gpt2fp32cu_base bench_task1 grad_check grad_check_base
++"""),
++        md("## 4. Correctness"),
++        code("""
++%%bash
++cd /content/llm.c
++./test_gpt2fp32cu > /content/results/test_gpt2fp32.txt 2>&1; tail -12 /content/results/test_gpt2fp32.txt
++./grad_check_base | grep -v "^allocated\\|^\\[" > /content/results/grad_check_base.txt
++./grad_check      | grep -v "^allocated\\|^\\[" > /content/results/grad_check_task1.txt
++paste /content/results/grad_check_base.txt /content/results/grad_check_task1.txt | cut -c1-120
++"""),
++        md("## 5. Kernel unit tests + micro-benchmark (N = B·T = 4096, C = 768)"),
++        code("""
++%%bash
++cd /content/llm.c
++./bench_task1 4096 | tee /content/results/bench_task1_t4.txt
++"""),
++        md("""
++## 6. Full training step, B=4 T=1024 (warm-up, then ABBA order, clock logged)
++"""),
++        code("""
++%%bash
++cd /content/llm.c
++R=/content/results
++./profile_gpt2fp32cu_base -b 4 -t 1024 -n 60 > /dev/null   # warm-up, discarded
++nvidia-smi --query-gpu=timestamp,clocks.sm,clocks.mem,temperature.gpu,power.draw \\
++  --format=csv,noheader,nounits -lms 200 > $R/e2e_clocks.csv &
++SMI=$!
++for v in base task1 task1 base base task1 task1 base; do
++  b=./profile_gpt2fp32cu; [ $v = base ] && b=./profile_gpt2fp32cu_base
++  t0=$(date +%s.%N)
++  out=$($b -b 4 -t 1024 -n 20)
++  t1=$(date +%s.%N)
++  echo "$v $t0 $t1 $(echo "$out" | grep "mean step") | $(echo "$out" | grep "device memory")"
++done | tee $R/e2e_t4.txt
++kill $SMI
++"""),
++        code("""
++import re, statistics
++from datetime import datetime
++R = "/content/results"
++smi = []
++for l in open(f"{R}/e2e_clocks.csv"):
++    f = [x.strip() for x in l.split(",")]
++    try:
++        smi.append((datetime.strptime(f[0], "%Y/%m/%d %H:%M:%S.%f").timestamp(), *map(float, f[1:5])))
++    except (ValueError, IndexError):
++        pass
++runs = []
++for l in open(f"{R}/e2e_t4.txt"):
++    if "mean step" not in l:
++        continue
++    v, t0, t1 = l.split()[:3]
++    ms = float(re.search(r"mean step time ([\\d.]+)", l).group(1))
++    w = [s for s in smi if float(t0) <= s[0] <= float(t1)]
++    avg = lambda i: statistics.mean(s[i] for s in w) if w else float("nan")
++    runs.append((v, ms, avg(1), avg(3), avg(4)))
++print("run  build   ms/step   SM MHz   temp C   power W")
++for i, (v, ms, clk, tmp, pw) in enumerate(runs):
++    print(f"{i:3d}  {v:6s} {ms:8.1f} {clk:8.0f} {tmp:8.1f} {pw:9.1f}")
++pairs = [runs[i:i + 2] for i in range(0, len(runs) - 1, 2)]
++ratios = [(a[1] / b[1]) if a[0] == "base" else (b[1] / a[1]) for a, b in pairs]
++for v in ("base", "task1"):
++    xs = [r[1] for r in runs if r[0] == v]
++    print(f"{v:6s} mean {statistics.mean(xs):8.1f} ms/step ({4*1024/statistics.mean(xs)*1e3:5.0f} tok/s)")
++print("speedup per adjacent pair (base/task1):", " ".join(f"{x:.4f}" for x in ratios))
++print(f"speedup, mean of pairs: {statistics.mean(ratios):.4f}x")
++clks = [r[2] for r in runs]
++print(f"SM clock range over the runs: {min(clks):.0f}-{max(clks):.0f} MHz")
++"""),
++        md("""
++## 7. One epoch of tinyshakespeare per build (loss curves)
++"""),
++        code("""
++%%bash
++cd /content/llm.c
++for v in base task1; do
++  b=./train_gpt2fp32cu; [ $v = base ] && b=./train_gpt2fp32cu_base
++  $b -b 4 -t 1024 -v 10 -m 20 -s 100000 -o /content/results/train_$v.log > /content/results/train_$v.txt 2>&1
++  echo "$v: $(grep "total average iteration time" /content/results/train_$v.txt) | last val: $(grep "^val loss" /content/results/train_$v.txt | tail -1)"
++done
++"""),
++        md("## 8. Nsight Systems: time share per kernel / category, GEMM TFLOPS"),
++        code("""
++%%bash
++NSYS=$(which nsys 2>/dev/null || ls /usr/local/cuda*/bin/nsys /opt/nvidia/nsight-systems/*/bin/nsys 2>/dev/null | head -1)
++if [ -z "$NSYS" ]; then
++  apt-get update -qq > /dev/null && apt-get install -y -qq nsight-systems-cli > /dev/null 2>&1
++  NSYS=$(which nsys 2>/dev/null || ls /opt/nvidia/nsight-systems/*/bin/nsys 2>/dev/null | head -1)
++fi
++echo "nsys: $NSYS"; $NSYS --version
++cd /content/llm.c
++for v in base task1; do
++  b=./profile_gpt2fp32cu; [ $v = base ] && b=./profile_gpt2fp32cu_base
++  nvidia-smi --query-gpu=clocks.sm,utilization.gpu --format=csv,noheader,nounits -lms 200 > /content/results/nsys_clocks_$v.csv &
++  SMI=$!
++  $NSYS profile --capture-range=cudaProfilerApi --capture-range-end=stop -t cuda -f true \\
++        -o /content/results/nsys_$v $b -b 4 -t 1024 -n 3 > /dev/null 2>&1
++  kill $SMI
++  # median SM clock while busy
++  CLK=$(awk -F', ' '$2 >= 90 {print $1}' /content/results/nsys_clocks_$v.csv | sort -n | awk '{a[NR] = $1} END {if (NR) print a[int((NR + 1) / 2)]}')
++  $NSYS stats -q --report cuda_gpu_kern_sum --format csv /content/results/nsys_$v.nsys-rep > /content/results/kern_$v.csv
++  python3 tools/kern_summary.py /content/results/kern_$v.csv 3 30 > /content/results/kern_$v.txt
++  python3 tools/gemm_tflops.py /content/results/kern_$v.csv 3 4 1024 $CLK > /content/results/gemm_tflops_$v.txt
++  echo "== $v (median SM clock while busy: $CLK MHz)"; sed -n 1,20p /content/results/kern_$v.txt; cat /content/results/gemm_tflops_$v.txt
++done
++"""),
++        md("## 9. Nsight Compute: DRAM throughput of the non-GEMM kernels (1 layer, 1 step)"),
++        code("""
++%%bash
++cd /content/llm.c
++NCU=$(which ncu 2>/dev/null || ls /usr/local/cuda*/bin/ncu | head -1)
++for v in base task1; do
++  b=./profile_gpt2fp32cu; [ $v = base ] && b=./profile_gpt2fp32cu_base
++  $NCU --profile-from-start off -k "regex:^(?!.*(gemm|Kernel2|matmul_forward|splitK)).*" \\
++       --metrics gpu__time_duration.sum,dram__bytes_read.sum,dram__bytes_write.sum,dram__throughput.avg.pct_of_peak_sustained_elapsed,sm__throughput.avg.pct_of_peak_sustained_elapsed \\
++       --csv $b -b 4 -t 1024 -l 1 -n 1 > /content/results/ncu_$v.csv 2> /content/results/ncu_$v.err
++  if grep -q ERR_NVGPUCTRPERM /content/results/ncu_$v.csv /content/results/ncu_$v.err; then
++    echo "ncu: performance counters not allowed in this runtime (ERR_NVGPUCTRPERM), skipping"; break
++  fi
++  python3 tools/ncu_bw.py /content/results/ncu_$v.csv | tee /content/results/ncu_$v.txt
++done
++"""),
++        md("## 10. Figures"),
++        code("""
++import re
++import matplotlib.pyplot as plt
++
++def read_log(path):
++    tr, va = [], []
++    for line in open(path):
++        m = re.match(r"s:(\\d+) (trl|tel):([\\d.]+)", line)
++        if m:
++            (tr if m.group(2) == "trl" else va).append((int(m.group(1)), float(m.group(3))))
++    return tr, va
++
++fig, ax = plt.subplots(figsize=(7, 4))
++style = {"base": dict(color="tab:gray", lw=4, alpha=0.5), "task1": dict(color="tab:blue", lw=1.2, ls="--")}
++for v in ("base", "task1"):
++    tr, va = read_log(f"/content/results/train_{v}.log")
++    ax.plot(*zip(*tr), **{**style[v], "alpha": 0.3, "lw": style[v]["lw"] / 2}, label=f"{v} train")
++    ax.plot(*zip(*va), marker="o", ms=4, **style[v], label=f"{v} val (final {va[-1][1]:.4f})")
++ax.set_xlabel("step"); ax.set_ylabel("loss"); ax.set_title("GPT-2 124M FP32 on tinyshakespeare, T4, B=4 T=1024")
++ax.legend(); fig.tight_layout(); fig.savefig("/content/results/loss_curves.png", dpi=150)
++
++def categories(path):
++    out = {}
++    for line in open(path):
++        m = re.match(r"\\s+([\\d.]+)%\\s+([\\d.]+) ms/step\\s+(.+)$", line)
++        if line.startswith("Top"):
++            break
++        if m:
++            out[m.group(3).strip()] = float(m.group(2))
++    return out
++
++b, t = categories("/content/results/kern_base.txt"), categories("/content/results/kern_task1.txt")
++names = sorted(set(b) | set(t), key=lambda k: -b.get(k, t.get(k, 0)))
++fig, ax = plt.subplots(figsize=(8, 5))
++y = range(len(names))
++ax.barh([i + 0.2 for i in y], [b.get(n, 0) for n in names], height=0.4, color="tab:gray", label="base")
++ax.barh([i - 0.2 for i in y], [t.get(n, 0) for n in names], height=0.4, color="tab:blue", label="task1")
++ax.set_yticks(list(y)); ax.set_yticklabels(names); ax.invert_yaxis(); ax.set_xscale("log")
++ax.set_xlabel("ms per training step (log scale)"); ax.set_title("GPU time per kernel category, T4, B=4 T=1024")
++ax.legend(); fig.tight_layout(); fig.savefig("/content/results/time_breakdown.png", dpi=150)
++plt.show()
++"""),
++        md("## 11. Download everything"),
++        code("""
++%%bash
++cd /content && rm -f results_t4.zip && zip -qr results_t4.zip results -x "results/*.nsys-rep" "results/*.sqlite" && ls -la results_t4.zip
++"""),
++        code("""
++from google.colab import files
++files.download("/content/results_t4.zip")
++"""),
++    ]
++    return {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": []},
++                                         "kernelspec": {"display_name": "Python 3", "name": "python3"},
++                                         "language_info": {"name": "python"}},
++            "nbformat": 4, "nbformat_minor": 0}
++
++
++def main():
++    patch = make_patch()
++    nb = build(base64.b64encode(patch).decode())
++    with open(sys.argv[1], "w", encoding="utf-8") as f:
++        json.dump(nb, f, indent=1, ensure_ascii=False)
++    print(f"wrote {sys.argv[1]} (patch {len(patch) / 1024:.1f} KiB, {len(nb['cells'])} cells)")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/ncu_bw.py b/tools/ncu_bw.py
+new file mode 100755
+index 0000000..d102709
+--- /dev/null
++++ b/tools/ncu_bw.py
+@@ -0,0 +1,49 @@
++"""Per-kernel time, DRAM bytes and throughput from an ncu --csv dump.
++
++Usage: python3 tools/ncu_bw.py <ncu.csv>
++"""
++import csv
++import sys
++from collections import defaultdict
++
++TO_NS = {"ns": 1, "us": 1e3, "ms": 1e6, "nsecond": 1, "usecond": 1e3, "msecond": 1e6, "second": 1e9}
++TO_B = {"byte": 1, "KB": 1e3, "MB": 1e6, "GB": 1e9, "Kbyte": 1e3, "Mbyte": 1e6, "Gbyte": 1e9}
++
++
++def num(s):
++    return float(s.replace(",", ""))
++
++
++def main():
++    lines = [l for l in open(sys.argv[1]) if l.startswith(chr(34))]
++    launches = defaultdict(dict)
++    names = {}
++    for r in csv.DictReader(lines):
++        lid = r["ID"]
++        names[lid] = r["Kernel Name"].split("(")[0].replace("void ", "")
++        m, unit, v = r["Metric Name"], r["Metric Unit"], num(r["Metric Value"])
++        if m == "gpu__time_duration.sum":
++            v *= TO_NS[unit]
++        elif m.startswith("dram__bytes"):
++            v *= TO_B[unit]
++        launches[lid][m] = v
++
++    agg = defaultdict(lambda: defaultdict(float))
++    for lid, m in launches.items():
++        a = agg[names[lid]]
++        t = m["gpu__time_duration.sum"]
++        a["n"] += 1
++        a["t"] += t
++        a["bytes"] += m["dram__bytes_read.sum"] + m["dram__bytes_write.sum"]
++        a["dram_pct_t"] += m["dram__throughput.avg.pct_of_peak_sustained_elapsed"] * t
++        a["sm_pct_t"] += m["sm__throughput.avg.pct_of_peak_sustained_elapsed"] * t
++
++    print(f"{'kernel':42s} {'n':>3s} {'time us':>9s} {'MB':>8s} {'GB/s':>7s} {'DRAM%':>6s} {'SM%':>5s}")
++    for k, a in sorted(agg.items(), key=lambda kv: -kv[1]["t"]):
++        t = a["t"]
++        print(f"{k[:42]:42s} {int(a['n']):3d} {t / 1e3:9.1f} {a['bytes'] / 1e6:8.1f} "
++              f"{a['bytes'] / t:7.1f} {a['dram_pct_t'] / t:6.1f} {a['sm_pct_t'] / t:5.1f}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/train_gpt2_fp32.cu b/train_gpt2_fp32.cu
+index df412ea..508d141 100644
+--- a/train_gpt2_fp32.cu
++++ b/train_gpt2_fp32.cu
+@@ -32,6 +32,13 @@ the layernorms are connected to the residuals so we += in layernorm backward.
+ #include "llmc/tokenizer.h"
+ // defines: dataloader_init, dataloader_reset, dataloader_next_batch, dataloader_free
+ #include "llmc/dataloader.h"
++// Task 1 kernels; -DUSE_TASK1=0 builds the original ones
++#ifndef USE_TASK1
++#define USE_TASK1 1
++#endif
++#if USE_TASK1
++#include "llmc/task1_kernels.cuh"
++#endif
+ 
+ // ----------------------------------------------------------------------------
+ // CUDA utils
+@@ -741,7 +748,9 @@ void attention_forward(float* out, float* qkvr, float* att,
+     // Note: `inp` is not needed for backward pass, so we re-use it as a scratch buffer.
+     // Its contents will be overwritten by this function.
+     const int block_size = 256;
++#if !USE_TASK1
+     const int softmax_block_size = 256;
++#endif
+ 
+     // inp is (B, T, 3C) QKV
+     // preatt, att are (B, NH, T, T)
+@@ -766,9 +775,13 @@ void attention_forward(float* out, float* qkvr, float* att,
+ 
+     // multiply all elements of preatt elementwise by scale
+     float scale = 1.0 / sqrtf(HS);
++#if USE_TASK1
++    task1::softmax_forward<float>(att, preatt, scale, B * NH, T);
++#else
+     int grid_size = CEIL_DIV(B * NH * T * 32, softmax_block_size);
+     softmax_forward_kernel5<<<grid_size, softmax_block_size>>>(att, scale, preatt, B * NH, T);
+     cudaCheck(cudaGetLastError());
++#endif
+ 
+     // new approach: first cuBLAS another batched matmul
+     float* vaccum = inp;
+@@ -814,10 +827,14 @@ void matmul_backward(float* dinp, float* dweight, float* dbias,
+     cublasCheck(cublasSgemm(cublas_handle, CUBLAS_OP_N, CUBLAS_OP_T, C, OC, B*T, &one, inp, C, dout, OC, &one, dweight, C));
+     // backward to bias, if given, does a +=
+     if (dbias != NULL) {
++#if USE_TASK1
++        task1::bias_backward<float>(dbias, dout, B * T, OC);
++#else
+         const int block_size = 1024;
+         const int grid_size = OC / 32; // for now, OC must be divisible by 32 for this kernel to work
+         matmul_backward_bias_kernel4<<<grid_size, block_size, block_size * sizeof(float)>>>(dbias, dout, B, T, OC);
+         cudaCheck(cudaGetLastError());
++#endif
+     }
+ }
+ 
+@@ -826,10 +843,14 @@ void layernorm_backward(float* dinp, float* dweight, float* dbias,
+                         int B, int T, int C) {
+     const int block_size = 512;
+     const int N = B * T;
++#if USE_TASK1
++    task1::layernorm_backward<float>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, N, C);
++#else
+     const int grid_size = CEIL_DIV(32*N, block_size);
+     size_t shared_mem_size = 2 * C * sizeof(float);
+     layernorm_backward_kernel2<<<grid_size, block_size, shared_mem_size>>>(dinp, dweight, dbias, dout, inp, weight, mean, rstd, B, T, C);
+     cudaCheck(cudaGetLastError());
++#endif
+ }
+ 
+ // the sequence of transformations in this compound op is:
+@@ -862,8 +883,12 @@ void attention_backward(float* dinp, float* dqkvr, float* dpreatt, float* datt,
+     // backward into preatt
+     int hs = C / NH; // head size
+     float scale = 1.0f / sqrtf(hs);
++#if USE_TASK1
++    task1::softmax_backward<float>(dpreatt, datt, att, scale, B * NH, T);
++#else
+     softmax_autoregressive_backward_kernel<<<dim3(T / 4, B * NH), 256>>>(dpreatt, datt, att, B, T, C, scale);
+     cudaCheck(cudaGetLastError());
++#endif
+     // backward into q
+     cublasCheck(cublasSgemmStridedBatched(cublas_handle, CUBLAS_OP_N, CUBLAS_OP_N, HS, T, T, &one, k, HS, T * HS, dpreatt, T, T * T, &zero, dq, HS, T * HS, B * NH));
+     // backward into k
+@@ -878,11 +903,15 @@ void attention_backward(float* dinp, float* dqkvr, float* dpreatt, float* datt,
+ void fused_classifier3(float* logits, float* losses,
+                       const float* dlosses, const int* targets,
+                       int B, int T, int V, int P) {
++#if USE_TASK1
++    task1::fused_classifier<float>(logits, losses, dlosses, targets, B * T, V, P);
++#else
+     const int block_size = 1024;
+     const int N = B * T;
+     const int grid_size = N;
+     fused_classifier_kernel3<<<grid_size, block_size>>>(logits, losses, NULL, dlosses, targets, B, T, V, P);
+     cudaCheck(cudaGetLastError());
++#endif
+ }
+ 
+ // ----------------------------------------------------------------------------
+@@ -1271,6 +1300,27 @@ void gpt2_forward(GPT2 *model, int* inputs, int* targets, int B, int T) {
+         float* scratch = acts.output;
+ 
+         // now do the forward pass
++#if USE_TASK1
++        // ln1 of layer l > 0 is written by layer l-1
++        if (l == 0) {
++            task1::residual_layernorm_forward<float>(NULL, l_ln1, l_ln1_mean, l_ln1_rstd, residual, NULL, l_ln1w, l_ln1b, B*T, C);
++        }
++        matmul_forward(scratch, l_ln1, l_qkvw, l_qkvb, B, T, C, 3*C);
++        attention_forward(l_atty, l_qkvr, l_att, scratch, B, T, C, NH);
++        matmul_forward(l_attproj, l_atty, l_attprojw, l_attprojb, B, T, C, C);
++        task1::residual_layernorm_forward<float>(l_residual2, l_ln2, l_ln2_mean, l_ln2_rstd, residual, l_attproj, l_ln2w, l_ln2b, B*T, C);
++        matmul_forward(l_fch, l_ln2, l_fcw, l_fcb, B, T, C, 4*C);
++        gelu_forward(l_fch_gelu, l_fch, B*T*4*C);
++        matmul_forward(l_fcproj, l_fch_gelu, l_fcprojw, l_fcprojb, B, T, 4*C, C);
++        if (l + 1 < L) { // residual3 + ln1 of the next layer
++            task1::residual_layernorm_forward<float>(l_residual3, acts.ln1 + (l+1) * B * T * C,
++                acts.ln1_mean + (l+1) * B * T, acts.ln1_rstd + (l+1) * B * T, l_residual2, l_fcproj,
++                params.ln1w + (l+1) * C, params.ln1b + (l+1) * C, B*T, C);
++        } else {         // residual3 + final LayerNorm
++            task1::residual_layernorm_forward<float>(l_residual3, acts.lnf, acts.lnf_mean, acts.lnf_rstd,
++                l_residual2, l_fcproj, params.lnfw, params.lnfb, B*T, C);
++        }
++#else
+         layernorm_forward(l_ln1, l_ln1_mean, l_ln1_rstd, residual, l_ln1w, l_ln1b, B, T, C);
+         matmul_forward(scratch, l_ln1, l_qkvw, l_qkvb, B, T, C, 3*C);
+         attention_forward(l_atty, l_qkvr, l_att, scratch, B, T, C, NH);
+@@ -1281,10 +1331,13 @@ void gpt2_forward(GPT2 *model, int* inputs, int* targets, int B, int T) {
+         gelu_forward(l_fch_gelu, l_fch, B*T*4*C);
+         matmul_forward(l_fcproj, l_fch_gelu, l_fcprojw, l_fcprojb, B, T, 4*C, C);
+         residual_forward(l_residual3, l_residual2, l_fcproj, B*T*C);
++#endif
+     }
+ 
++#if !USE_TASK1
+     residual = acts.residual3 + (L-1) * B * T * C; // last residual is in residual3
+     layernorm_forward(acts.lnf, acts.lnf_mean, acts.lnf_rstd, residual, params.lnfw, params.lnfb, B, T, C);
++#endif
+     matmul_forward(acts.output, acts.lnf, params.wte, NULL, B, T, C, Vp);
+ 
+     // also forward the cross-entropy loss function if we have the targets
+@@ -1418,8 +1471,13 @@ void gpt2_backward(GPT2 *model) {
+ 
+         // backprop this layer
+         matmul_backward(dl_bt4c, dl_fcprojw, dl_fcprojb, dresidual, l_fch_gelu, l_fcprojw, B, T, 4*C, C);
++#if USE_TASK1
++        task1::gelu_backward_bias<float>(dl_bt4c, l_fch, dl_fcb, B*T, 4*C);
++        matmul_backward(dl_btc, dl_fcw, NULL, dl_bt4c, l_ln2, l_fcw, B, T, C, 4 * C);
++#else
+         gelu_backward(dl_bt4c, l_fch, dl_bt4c, B*T*4*C);
+         matmul_backward(dl_btc, dl_fcw, dl_fcb, dl_bt4c, l_ln2, l_fcw, B, T, C, 4 * C);
++#endif
+         // layernorm backward does += to the dresidual, so it correctly accumulates grad from the MLP block above
+         layernorm_backward(dresidual, dl_ln2w, dl_ln2b, dl_btc, l_residual2, l_ln2w, l_ln2_mean, l_ln2_rstd, B, T, C);
+         matmul_backward(dl_btc, dl_attprojw, dl_attprojb, dresidual, l_atty, l_attprojw, B, T, C, C);

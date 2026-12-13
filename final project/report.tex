@@ -1,0 +1,249 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\definecolor{kthblue}{HTML}{004791}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\emergencystretch=2em
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=kthblue,
+    urlcolor=kthblue,
+    citecolor=kthblue,
+    pdftitle={Optimizing llm.c: GPT-2 Training on an NVIDIA T4},
+    pdfauthor={Group 40: Yuanyu Zhang, Hongen Wang, Xinyang Li},
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Applied GPU Programming -- Group 40}
+\fancyhead[R]{\small Final Project}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\newcommand{\todo}[1]{\textit{(#1)}}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.0cm}
+
+\begingroup
+\setlength{\fboxsep}{12pt}
+\colorbox{kthblue}{\includegraphics[height=2.8cm]{kth-logo.png}}
+\endgroup
+
+\vspace{0.35cm}
+{\footnotesize KTH Electrical Engineering and Computer Science}
+
+\vspace{1.6cm}
+
+{\LARGE\bfseries Final Project\\[0.45cm]
+Optimizing llm.c: GPT-2 Training on an NVIDIA T4}
+
+\vspace{1.2cm}
+
+{\small Applied GPU Programming \textperiodcentered\ HT26}
+
+\vfill
+
+{\large Group 40}\\[0.55cm]
+{\normalsize Yuanyu Zhang \textperiodcentered\ Hongen Wang \textperiodcentered\ Xinyang Li}
+
+\vspace{1.4cm}
+
+{\small Stockholm, December 2026}
+\vspace*{0.3cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+% =====================================================================
+\section*{Contributions}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+Member & Contribution \\
+\midrule
+Yuanyu Zhang & Profiled the FP32 baseline on the T4 with an FP32 profiling program, Nsight analysis scripts and a Colab notebook; wrote the six Task 1 kernels and their tests; wrote sections 2.1--2.2, 3 and 4.1--4.4. \\
+Xinyang Li & Task 2: Tensor Core GEMMs. \todo{to be completed} \\
+Hongen Wang & Task 3: FP16 storage. \todo{to be completed} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Introduction}
+
+llm.c~\cite{llmc} trains GPT-2~\cite{gpt2} in C/CUDA. Its main trainer stores tensors in BF16, which the T4 of the Colab free tier does not support, so we start from \texttt{train\_gpt2\_fp32.cu}. On the T4 this version runs every matrix multiplication on the FP32 cores (8.1\,TFLOPS peak) while the FP16 Tensor Cores (65\,TFLOPS) stay idle~\cite{t4}.
+
+We aim to shorten a training step of GPT-2 124M on tinyshakespeare and keep the validation loss of the FP32 version. The work has three parts. Task 1, covered here, profiles the baseline and rewrites the non-GEMM kernels; the GEMMs move to Tensor Cores in Task 2, and Task 3 stores parameters and activations in FP16. GEMMs take 92.5\% of a baseline step (Section~\ref{sec:baseline}), which leaves Task 1 a share of the remaining 7.5\%.
+
+% =====================================================================
+\section{Methodology}
+
+\subsection{Profiling}
+
+The upstream profiling program supports only BF16, so we wrote \texttt{profile\_gpt2\_fp32.cu}. It runs the FP32 trainer on fixed tokens: one warm-up step, then $n$ timed steps between \texttt{cudaProfilerStart} and \texttt{cudaProfilerStop}, which also bound the Nsight Systems capture. A script sums kernel time per step by category. Nsight Compute measures each non-GEMM kernel over one layer and one step and reports its duration, its DRAM bytes, and its DRAM and SM throughput relative to peak.
+
+\subsection{Task 1: non-GEMM kernels}
+
+The kernels are in \texttt{llmc/task1\_kernels.cuh}. The macro \texttt{USE\_TASK1} selects them in \texttt{train\_gpt2\_fp32.cu}, so the baseline and Task 1 builds share one source. Each kernel is templated on the storage type (\texttt{float} or \texttt{\_\_half}) for reuse in Task 3, while accumulation, parameter gradients, mean and rstd stay in FP32. Memory accesses are 128 bits wide, with streaming cache hints for data read once.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Task 1 kernels and the baseline kernels they replace.}
+\label{tab:kernels}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}
+\toprule
+Kernel & Replaces & Change \\
+\midrule
+K1 residual + layernorm fwd & \texttt{residual\_forward}, \texttt{layernorm\_forward} & Normalizes the residual sum while it is still in shared memory. The residual at the end of a block is fused with the ln1 of the next block, the last one with lnf. \\
+K2 GELU bwd + bias bwd & \texttt{gelu\_backward}, \texttt{matmul\_backward\_\allowbreak bias} & Sums the fc bias gradient while writing the GELU gradient; per-block partial sums are added in a fixed order. \\
+K3 layernorm bwd & \texttt{layernorm\_backward} & Persistent grid in which each warp keeps its rows of dout and input in registers and accumulates dweight and dbias across rows. \\
+K4 attention softmax fwd & \texttt{softmax\_forward\_\allowbreak kernel5} & One warp per row of the causal $T\times T$ matrix holds the row in registers and reads preatt once. \\
+K5 attention softmax bwd & \texttt{softmax\_autoregressive\_\allowbreak backward} & Same layout; att and datt are each read once. \\
+K6 fused classifier & \texttt{fused\_classifier\_\allowbreak kernel3} & A 50257-wide row does not fit on chip and is still read twice. The online max~\cite{onlinesoftmax} is updated once per 4 values, and the thread holding the target column writes the loss, which removes a race in the original. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+K4 and K5 write only the lower triangle, as the baseline does; the GEMMs that follow rely on a zero upper triangle.
+
+\subsection{Task 2: Tensor Core GEMMs}
+\todo{to be completed by Xinyang}
+
+\subsection{Task 3: FP16 storage}
+\todo{to be completed by Hongen}
+
+% =====================================================================
+\section{Experimental setup}
+
+Reported numbers come from a Colab T4. A laptop RTX 3060 served only for development, since on sm\_80 and newer \texttt{train\_gpt2\_fp32.cu} switches cuBLAS to TF32, which the T4 lacks.
+
+\begin{table}[H]
+\centering
+\small
+\caption{GPU platforms.}
+\label{tab:platform}
+\begin{tabularx}{\textwidth}{@{}lYY@{}}
+\toprule
+ & Colab T4 (reported results) & RTX 3060 Laptop (development) \\
+\midrule
+GPU & Turing sm\_75, 40 SMs, 2560 FP32 lanes, 1590\,MHz boost, 70\,W cap & Ampere sm\_86, 30 SMs \\
+Memory & 15\,GB GDDR6, 320\,GB/s, ECC, 4\,MB L2 & 6\,GB GDDR6, 336\,GB/s, no ECC \\
+Software & driver 580.82.07, CUDA 13.0 & WSL2, CUDA 12.6 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+GPT-2 124M (12 layers, $C=768$, 12 heads, vocabulary padded to 50304) starts from \texttt{gpt2\_124M.bin} and trains on tinyshakespeare with $B=4$, $T=1024$, AdamW and learning rate $3\times10^{-4}$, using 8.0\,GB of device memory. Profiles come from Nsight Systems and Nsight Compute~\cite{nsight}, and \texttt{nvidia-smi} logs the SM clock every 200\,ms.
+
+Correctness is checked at three levels. The upstream \texttt{test\_gpt2\_fp32} compares logits, loss and gradients with PyTorch on a debug state ($B=4$, $T=64$). Its gradient tolerance is an absolute $10^{-2}$, so our \texttt{grad\_check} adds $\max|\text{diff}|/\max|\text{ref}|$ for each of the 16 parameter gradients, with TF32 off. \texttt{bench\_task1} runs each Task 1 kernel and the baseline kernel it replaces on the same inputs, in FP32 and in FP16.
+
+Under its 70\,W cap the T4 ran at 585--900\,MHz and slowed by several percent within minutes as it heated. Per-kernel numbers therefore come from Nsight Compute, which locks the clock. Wall-clock step times follow a 60-step warm-up, with the two builds run in ABBA order. A notebook that embeds the code as a patch on upstream commit \texttt{f1e2ace} repeats every measurement from a fresh Colab session.
+
+% =====================================================================
+\section{Results}
+
+\subsection{Validation}
+
+Both builds pass \texttt{test\_gpt2\_fp32} with a loss of 5.270009, equal to PyTorch. In \texttt{grad\_check} the worst relative error over the 16 gradients is $1.20\times10^{-4}$ for the baseline and $1.19\times10^{-4}$ for Task 1. Each Task 1 kernel differs from the baseline kernel it replaces by at most $4.1\times10^{-7}$ (normalized) in FP32, and its FP16 version stays within $4.9\times10^{-4}$ of FP32. Over one epoch (74 steps) the nine validation losses of the two builds agree to four decimals and end at 3.4912; training losses differ by at most $10^{-4}$.
+
+\subsection{Baseline profile}
+\label{sec:baseline}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/baseline_breakdown.pdf}
+\caption{GEMMs take 92.5\% of a baseline training step; Task 1 targets 5.3\%. Nsight Systems, baseline build, 3 profiled steps on a Colab T4 (SM clock about 585\,MHz).}
+\label{fig:baseline}
+\end{figure}
+
+GEMMs take 92.5\% of the 1432\,ms step, so removing all other kernels would speed it up by at most $1.08\times$. A step performs 3501\,GFLOP of GEMM work, attention included with full $T\times T$ products, at 2.64\,TFLOPS. That is 32\% of the FP32 peak at 1590\,MHz and 88\% of the peak at the measured 585\,MHz; a second instance at about 870\,MHz reached 81\%. Larger gains require the Tensor Cores of Task 2.
+
+Nsight Compute places the non-GEMM kernels at 77--91\% of DRAM peak, except the two unpermute kernels at 53--59\%, so their run time follows the bytes they move. ECC adds to that traffic: AdamW moves 3859\,MB on the T4 and 3486\,MB on the laptop GPU, which has no ECC.
+
+\subsection{Task 1 kernels}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Nsight Compute results for one layer at $B=4$, $T=1024$, plus the classifier. DRAM MB: baseline $\to$ Task 1. DRAM \%: Task 1 throughput as a share of DRAM peak.}
+\label{tab:t1}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Kernel & Baseline ($\mu$s) & Task 1 ($\mu$s) & Speed-up & DRAM MB & DRAM \% \\
+\midrule
+K1 residual + layernorm fwd & 851.7 & 565.7 & $1.51\times$ & $200\to142$ & 81 \\
+K2 GELU bwd + bias bwd & 1304.2 & 917.8 & $1.42\times$ & $333\to250$ & 88--96 \\
+K3 layernorm bwd & 1195.6 & 753.2 & $1.59\times$ & $298\to172$ & 73 \\
+K4 attention softmax fwd & 1110.6 & 920.4 & $1.21\times$ & $278\to242$ & 83 \\
+K5 attention softmax bwd & 1391.7 & 1308.7 & $1.06\times$ & $374\to363$ & 88 \\
+K6 fused classifier & 11432.0 & 9182.4 & $1.25\times$ & $2798\to2590$ & 88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fusion and register-resident rows cut the DRAM traffic of K1--K3 by 25--42\%, which accounts for their $1.42$--$1.59\times$. K4 and K6 move 13\% and 7\% fewer bytes and run closer to peak. In the baseline softmax backward, the second read of att and datt mostly hit in L2, which leaves K5 at $1.06\times$. At 73--96\% of DRAM peak, further gains would need an algorithmic change such as fusing the attention softmax into the GEMMs~\cite{flashattention}. With FP16 storage the same kernels run 1.9--2.2$\times$ faster again; K6, for example, drops from 9166 to 4128\,$\mu$s.
+
+\subsection{Effect on a training step}
+
+In Nsight Systems the six kernels take 75.7\,ms per step in the baseline and 58.1\,ms with Task 1 ($1.30\times$). The SM clock differed between the two profiles, yet the other non-GEMM kernels took 32.0 and 31.8\,ms, so the 17.6\,ms saving comes from Task 1. It is 1.2\% of the step, an expected speed-up of $1.012\times$.
+
+Wall-clock timing on Colab cannot resolve this. Two T4 instances gave $1.001\times$ (pairs 0.988--1.012) and $1.009\times$ (pairs 0.951--1.039), and a training epoch averaged 1442.7\,ms per step in the baseline against 1427.2\,ms with Task 1. On the laptop GPU the ABBA pairs ranged from $1.010\times$ to $1.025\times$, with a mean of $1.017\times$.
+
+\subsection{Task 2 and Task 3}
+\todo{to be completed by Xinyang and Hongen}
+
+\subsection{Final build and ablation}
+\todo{baseline $\to$ + Tensor Core GEMMs $\to$ + FP16 storage $\to$ + Task 1 kernels, re-profiled on the merged build}
+
+% =====================================================================
+\section{Conclusion}
+
+Task 1 made six non-GEMM kernels 1.06--1.59$\times$ faster and cut their time per step by $1.30\times$ without changing results beyond FP32 rounding. They now run at 73--96\% of DRAM bandwidth. A whole step gains about 1.2\%, because the FP32 GEMMs take 92.5\% of it at 81--88\% of the clock-limited peak. Tensor Core GEMMs (Task 2) remain the main lever, and the FP16 versions of the Task 1 kernels are ready for Task 3. On a free Colab T4, power-cap throttling shifts step times by several percent, so changes of this size have to be judged from clock-locked kernel measurements.
+
+\todo{overall conclusion of the merged build to be added}
+
+% =====================================================================
+\begin{thebibliography}{9}
+\bibitem{llmc} A.~Karpathy. llm.c: LLM training in simple, raw C/CUDA. \url{https://github.com/karpathy/llm.c}, commit f1e2ace.
+\bibitem{gpt2} A.~Radford, J.~Wu, R.~Child, D.~Luan, D.~Amodei, I.~Sutskever. Language Models are Unsupervised Multitask Learners. OpenAI, 2019.
+\bibitem{t4} NVIDIA. Tesla T4 Tensor Core GPU datasheet; NVIDIA Turing GPU Architecture whitepaper, 2018.
+\bibitem{roofline} S.~Williams, A.~Waterman, D.~Patterson. Roofline: an insightful visual performance model for multicore architectures. \emph{Communications of the ACM} 52(4), 2009.
+\bibitem{onlinesoftmax} M.~Milakov, N.~Gimelshein. Online normalizer calculation for softmax. arXiv:1805.02867, 2018.
+\bibitem{flashattention} T.~Dao, D.~Y.~Fu, S.~Ermon, A.~Rudra, C.~R\'e. FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness. NeurIPS 2022, arXiv:2205.14135.
+\bibitem{mixedprecision} P.~Micikevicius et al. Mixed Precision Training. ICLR 2018, arXiv:1710.03740.
+\bibitem{nsight} NVIDIA. Nsight Systems and Nsight Compute user guides; CUDA C++ Programming Guide; cuBLAS documentation.
+\end{thebibliography}
+
+\end{document}
