@@ -1,0 +1,24 @@
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+29.2,1204235742,147,8192079.9,6511895.0,937077,123417680,16835507.1,"matmul_forward_kernel4(float *, const float *, const float *, const float *, int, int)"
+26.0,1070482255,147,7282192.2,6446231.0,1665230,114822191,15553624.2,volta_sgemm_128x64_nn
+17.4,717905311,144,4985453.5,5798527.0,1597742,7414605,2084397.2,volta_sgemm_128x64_nt
+12.0,496407106,75,6618761.4,2230663.0,2174727,112539401,21538976.2,volta_sgemm_64x64_nt
+4.8,199469432,72,2770408.8,2887167.5,1234322,3182813,333118.0,volta_sgemm_128x64_tn
+4.0,165240277,72,2295003.8,2369557.0,1735436,2523908,142730.2,volta_sgemm_64x64_nn
+1.1,46523028,36,1292306.3,1292369.5,1289234,1296786,1937.8,"void task1::softmax_backward_kernel<float, (int)8>(T1 *, const T1 *, const T1 *, float, int, int)"
+1.0,40825844,3,13608614.7,13610759.0,13598470,13616615,9260.6,"adamw_kernel2(float *, float *, float *, float *, long, float, float, float, float, float, float, float)"
+0.8,32810770,36,911410.3,909989.5,903606,932406,6139.9,"void task1::softmax_forward_kernel<float, (int)8>(T1 *, const T1 *, float, int, int)"
+0.7,27639528,3,9213176.0,9215768.0,9203128,9220632,9035.3,"void task1::fused_classifier_kernel<float>(T1 *, float *, const float *, const int *, int, int, int)"
+0.5,22161415,36,615594.9,615641.0,612313,621209,2028.1,"void task1::bias_backward_kernel<float, (bool)1, (int)8>(float *, T1 *, const T1 *, int, int)"
+0.4,18292212,75,243896.2,244029.0,238845,255901,2983.5,"void task1::layernorm_backward_kernel<float, (int)6>(T1 *, float *, float *, const T1 *, const T1 *, const T1 *, const float *, const float *, int, int)"
+0.4,17169916,36,476942.1,476650.5,403067,517018,20665.1,"gelu_forward_kernel(float *, const float *, int)"
+0.4,16132940,75,215105.9,218814.0,108191,226878,19897.9,"void task1::residual_layernorm_forward_kernel<float>(T1 *, T1 *, float *, float *, const T1 *, const T1 *, const T1 *, const T1 *, int, int)"
+0.3,12371347,36,343648.5,343772.0,332924,355644,4102.2,"permute_kernel(float *, float *, float *, const float *, int, int, int, int)"
+0.3,11640063,36,323335.1,323308.5,321085,325981,1122.2,"permute_kernel_backward(float *, const float *, const float *, const float *, int, int, int, int)"
+0.2,9613972,108,89018.3,58639.5,56799,151807,44014.1,"void task1::bias_backward_kernel<float, (bool)0, (int)8>(float *, T1 *, const T1 *, int, int)"
+0.2,7054159,36,195948.9,195054.0,190941,207645,4293.4,"unpermute_kernel_backward(float *, const float *, int, int, int, int)"
+0.1,5152806,36,143133.5,143502.5,102783,168447,11564.9,"unpermute_kernel(float *, float *, int, int, int, int)"
+0.0,1071666,144,7442.1,7535.5,5727,9760,1483.8,"task1::bias_finalize_kernel(float *, const float *, int, int)"
+0.0,743992,3,247997.3,248253.0,247421,248318,500.2,"encoder_backward_kernel(float *, float *, const float *, const int *, int, int, int)"
+0.0,446587,3,148862.3,148318.0,148094,150175,1142.3,"encoder_forward_kernel3(float4 *, const int *, const float4 *, const float4 *, int, int, int)"
+

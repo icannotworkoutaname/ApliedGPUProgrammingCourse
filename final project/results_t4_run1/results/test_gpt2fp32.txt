@@ -1,0 +1,51 @@
+[System]
+Device 0: Tesla T4
+enable_tf32: 0
+[State]
+batch_size: 4
+seq_len: 64
+allocated 221 MiB for activations
+-43.431618, -43.431686
+-39.836346, -39.836433
+-43.065910, -43.065960
+-42.828045, -42.828125
+-43.529541, -43.529610
+-44.318398, -44.318466
+-41.227425, -41.227474
+-41.270760, -41.270805
+-42.541393, -42.541473
+-42.394997, -42.395100
+OK (LOGITS)
+allocated 474 MiB for parameter gradients
+allocated 4 MiB for activation gradients
+LOSS OK: 5.270009 5.270009
+grads
+OK -0.002320 -0.002320
+OK 0.002072 0.002072
+OK 0.003717 0.003717
+OK 0.001307 0.001307
+OK 0.000632 0.000632
+TENSOR OK
+allocated 474 MiB for AdamW optimizer state m
+allocated 474 MiB for AdamW optimizer state v
+step 0: loss 5.270009 (took 58.377711 ms)
+step 1: loss 4.059696 (took 49.520746 ms)
+step 2: loss 3.375110 (took 75.810388 ms)
+step 3: loss 2.800756 (took 76.447201 ms)
+step 4: loss 2.315362 (took 75.045929 ms)
+step 5: loss 1.849015 (took 74.871813 ms)
+step 6: loss 1.394637 (took 71.487493 ms)
+step 7: loss 0.999127 (took 72.089374 ms)
+step 8: loss 0.624077 (took 73.531551 ms)
+step 9: loss 0.376510 (took 73.358995 ms)
+loss ok at step 0: 5.270009 5.270007
+loss ok at step 1: 4.059696 4.059707
+loss ok at step 2: 3.375110 3.375123
+loss ok at step 3: 2.800756 2.800783
+loss ok at step 4: 2.315362 2.315382
+loss ok at step 5: 1.849015 1.849029
+loss ok at step 6: 1.394637 1.394656
+loss ok at step 7: 0.999127 0.999147
+loss ok at step 8: 0.624077 0.624080
+loss ok at step 9: 0.376510 0.376511
+overall okay: 1

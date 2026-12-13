@@ -1,0 +1,246 @@
+---------------------------------------------
+→ cuDNN is manually disabled by default, run make with `USE_CUDNN=1` to try to enable
+✓ OpenMP found
+→ Multi-GPU (NCCL) is manually disabled
+✓ MPI enabled
+✓ nvcc found, including GPU/CUDA support
+---------------------------------------------
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI train_gpt2_fp32.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o train_gpt2fp32cu
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI -DUSE_TASK1=0 train_gpt2_fp32.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o train_gpt2fp32cu_base
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI test_gpt2_fp32.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o test_gpt2fp32cu
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI profile_gpt2_fp32.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o profile_gpt2fp32cu
+train_gpt2_fp32.cu(69): warning #550-D: variable "cublas_compute_type" was set but never used
+  static cublasComputeType_t cublas_compute_type;
+                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+train_gpt2_fp32.cu(838): warning #177-D: variable "block_size" was declared but never referenced
+      const int block_size = 512;
+                ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+train_gpt2_fp32.cu(838): warning #177-D: variable "block_size" was declared but never referenced
+      const int block_size = 512;
+                ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+train_gpt2_fp32.cu(838): warning #177-D: variable "block_size" was declared but never referenced
+      const int block_size = 512;
+                ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+train_gpt2_fp32.cu(69): warning #550-D: variable "cublas_compute_type" was set but never used
+  static cublasComputeType_t cublas_compute_type;
+                             ^
+
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI -DUSE_TASK1=0 profile_gpt2_fp32.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o profile_gpt2fp32cu_base
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI -Xptxas -v dev/task1/bench_task1.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o bench_task1
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI dev/task1/grad_check.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o grad_check
+/usr/local/cuda/bin/nvcc --threads=0 -t=0 --use_fast_math -std=c++17 -O3 --generate-code arch=compute_75,code=[compute_75,sm_75] -DUSE_MPI -DUSE_TASK1=0 dev/task1/grad_check.cu -lcublas -lcublasLt -lnvidia-ml -L/usr/lib/x86_64-linux-gnu/openmpi/lib/ -I/usr/lib/x86_64-linux-gnu/openmpi/include/ -lmpi -o grad_check_base
+dev/task1/../../train_gpt2_fp32.cu(838): warning #177-D: variable "block_size" was declared but never referenced
+      const int block_size = 512;
+                ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+dev/task1/../../train_gpt2_fp32.cu(838): warning #177-D: variable "block_size" was declared but never referenced
+      const int block_size = 512;
+                ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+ptxas info    : 126 bytes gmem, 112 bytes cmem[4]
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi8EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi8EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 1585.394 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi6EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi6EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 886.566 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi5EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi5EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 183 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 583.137 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi4EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi4EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 179 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 493.812 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi3EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi3EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 127 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 346.142 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi2EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi2EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 260.611 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelI6__halfLi1EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelI6__halfLi1EEEvPT_PfS4_PKS2_S6_S6_PKfS8_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 56 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 122.239 ms
+ptxas info    : Compiling entry function '_ZN5task120bias_backward_kernelI6__halfLb0ELi8EEEvPfPT_PKS3_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task120bias_backward_kernelI6__halfLb0ELi8EEEvPfPT_PKS3_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 54 registers, used 1 barriers, 8192 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compile time = 55.848 ms
+ptxas info    : Compiling entry function '_ZN5task120bias_backward_kernelI6__halfLb1ELi8EEEvPfPT_PKS3_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task120bias_backward_kernelI6__halfLb1ELi8EEEvPfPT_PKS3_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 59 registers, used 1 barriers, 8192 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compile time = 108.529 ms
+ptxas info    : Compiling entry function '_ZN5task133residual_layernorm_forward_kernelI6__halfEEvPT_S3_PfS4_PKS2_S6_S6_S6_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task133residual_layernorm_forward_kernelI6__halfEEvPT_S3_PfS4_PKS2_S6_S6_S6_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 61 registers, used 0 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 202.892 ms
+ptxas info    : Compiling entry function '_ZN5task120bias_backward_kernelIfLb1ELi8EEEvPfPT_PKS2_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task120bias_backward_kernelIfLb1ELi8EEEvPfPT_PKS2_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 42 registers, used 1 barriers, 4096 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compile time = 57.850 ms
+ptxas info    : Compiling entry function '_ZN5task133residual_layernorm_forward_kernelIfEEvPT_S2_PfS3_PKS1_S5_S5_S5_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task133residual_layernorm_forward_kernelIfEEvPT_S2_PfS3_PKS1_S5_S5_S5_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 103.388 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi8EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi8EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 176 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 273.035 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi6EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi6EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    8 bytes stack frame, 8 bytes spill stores, 8 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers, 8 bytes cumulative stack size, 424 bytes cmem[0]
+ptxas info    : Compile time = 195.706 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi5EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi5EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 134 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 86.502 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi4EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi4EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 100 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 58.278 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi3EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi3EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 78 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 47.148 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi2EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi2EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 60 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 33.941 ms
+ptxas info    : Compiling entry function '_ZN5task125layernorm_backward_kernelIfLi1EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task125layernorm_backward_kernelIfLi1EEEvPT_PfS3_PKS1_S5_S5_PKfS7_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 24.179 ms
+ptxas info    : Compiling entry function '_ZN5task120bias_backward_kernelIfLb0ELi8EEEvPfPT_PKS2_ii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task120bias_backward_kernelIfLb0ELi8EEEvPfPT_PKS2_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 42 registers, used 1 barriers, 4096 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compile time = 8.846 ms
+ptxas info    : Compiling entry function '_ZN5task120bias_finalize_kernelEPfPKfii' for 'sm_75'
+ptxas info    : Function properties for _ZN5task120bias_finalize_kernelEPfPKfii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 38 registers, used 0 barriers, 376 bytes cmem[0]
+ptxas info    : Compile time = 12.618 ms
+ptxas info    : Compiling entry function '_Z22matmul_forward_kernel4PfPKfS1_S1_ii' for 'sm_75'
+ptxas info    : Function properties for _Z22matmul_forward_kernel4PfPKfS1_S1_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 123 registers, used 1 barriers, 32768 bytes smem, 392 bytes cmem[0]
+ptxas info    : Compile time = 68.021 ms
+ptxas info    : Compiling entry function '_Z24fused_classifier_kernel3PfS_S_PKfPKiiiii' for 'sm_75'
+ptxas info    : Function properties for _Z24fused_classifier_kernel3PfS_S_PKfPKiiiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 22 registers, used 1 barriers, 256 bytes smem, 408 bytes cmem[0]
+ptxas info    : Compile time = 36.156 ms
+ptxas info    : Compiling entry function '_Z13adamw_kernel2PfS_S_S_lfffffff' for 'sm_75'
+ptxas info    : Function properties for _Z13adamw_kernel2PfS_S_S_lfffffff
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 14 registers, used 0 barriers, 420 bytes cmem[0]
+ptxas info    : Compile time = 7.194 ms
+ptxas info    : Compiling entry function '_Z38softmax_autoregressive_backward_kernelPfPKfS1_iiif' for 'sm_75'
+ptxas info    : Function properties for _Z38softmax_autoregressive_backward_kernelPfPKfS1_iiif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 28 registers, used 1 barriers, 128 bytes smem, 392 bytes cmem[0]
+ptxas info    : Compile time = 105.748 ms
+ptxas info    : Compiling entry function '_Z26layernorm_backward_kernel2PfS_S_PKfS1_S1_S1_S1_iii' for 'sm_75'
+ptxas info    : Function properties for _Z26layernorm_backward_kernel2PfS_S_PKfS1_S1_S1_S1_iii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 36 registers, used 1 barriers, 428 bytes cmem[0]
+ptxas info    : Compile time = 23.546 ms
+ptxas info    : Compiling entry function '_Z28matmul_backward_bias_kernel4PfPKfiii' for 'sm_75'
+ptxas info    : Function properties for _Z28matmul_backward_bias_kernel4PfPKfiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 29 registers, used 1 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 11.915 ms
+ptxas info    : Compiling entry function '_Z20gelu_backward_kernelPfPKfS1_i' for 'sm_75'
+ptxas info    : Function properties for _Z20gelu_backward_kernelPfPKfS1_i
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 3.117 ms
+ptxas info    : Compiling entry function '_Z19gelu_forward_kernelPfPKfi' for 'sm_75'
+ptxas info    : Function properties for _Z19gelu_forward_kernelPfPKfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 0 barriers, 372 bytes cmem[0]
+ptxas info    : Compile time = 1.732 ms
+ptxas info    : Compiling entry function '_Z23residual_forward_kernelPfS_S_i' for 'sm_75'
+ptxas info    : Function properties for _Z23residual_forward_kernelPfS_S_i
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 1.549 ms
+ptxas info    : Compiling entry function '_Z23softmax_forward_kernel5PffPKfii' for 'sm_75'
+ptxas info    : Function properties for _Z23softmax_forward_kernel5PffPKfii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 35 registers, used 0 barriers, 384 bytes cmem[0]
+ptxas info    : Compile time = 28.113 ms
+ptxas info    : Compiling entry function '_Z25unpermute_kernel_backwardPfPKfiiii' for 'sm_75'
+ptxas info    : Function properties for _Z25unpermute_kernel_backwardPfPKfiiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers, 384 bytes cmem[0]
+ptxas info    : Compile time = 6.946 ms
+ptxas info    : Compiling entry function '_Z16unpermute_kernelPfS_iiii' for 'sm_75'
+ptxas info    : Function properties for _Z16unpermute_kernelPfS_iiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 17 registers, used 0 barriers, 384 bytes cmem[0]
+ptxas info    : Compile time = 6.530 ms
+ptxas info    : Compiling entry function '_Z23permute_kernel_backwardPfPKfS1_S1_iiii' for 'sm_75'
+ptxas info    : Function properties for _Z23permute_kernel_backwardPfPKfS1_S1_iiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers, 400 bytes cmem[0]
+ptxas info    : Compile time = 7.620 ms
+ptxas info    : Compiling entry function '_Z14permute_kernelPfS_S_PKfiiii' for 'sm_75'
+ptxas info    : Function properties for _Z14permute_kernelPfS_S_PKfiiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers, 400 bytes cmem[0]
+ptxas info    : Compile time = 7.476 ms
+ptxas info    : Compiling entry function '_Z25layernorm_forward_kernel3PfS_S_PKfS1_S1_ii' for 'sm_75'
+ptxas info    : Function properties for _Z25layernorm_forward_kernel3PfS_S_PKfS1_S1_ii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 21 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 19.039 ms
+ptxas info    : Compiling entry function '_Z23encoder_backward_kernelPfS_PKfPKiiii' for 'sm_75'
+ptxas info    : Function properties for _Z23encoder_backward_kernelPfS_PKfPKiiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers, 396 bytes cmem[0]
+ptxas info    : Compile time = 5.998 ms
+ptxas info    : Compiling entry function '_Z23encoder_forward_kernel3P6float4PKiPKS_S4_iii' for 'sm_75'
+ptxas info    : Function properties for _Z23encoder_forward_kernel3P6float4PKiPKS_S4_iii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 20 registers, used 0 barriers, 396 bytes cmem[0]
+ptxas info    : Compile time = 5.648 ms
