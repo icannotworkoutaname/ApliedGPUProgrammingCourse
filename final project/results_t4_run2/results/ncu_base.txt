@@ -1,0 +1,17 @@
+kernel                                       n   time us       MB    GB/s  DRAM%   SM%
+adamw_kernel2                                1   13600.2   3858.8   283.7   88.8  19.6
+fused_classifier_kernel3                     1   11432.0   2797.6   244.7   76.7  25.0
+softmax_autoregressive_backward_kernel       1    1391.7    374.4   269.0   84.4  63.0
+layernorm_backward_kernel2                   3    1195.6    298.2   249.4   79.7  31.1
+softmax_forward_kernel5                      1    1110.6    277.5   249.9   77.9  27.5
+matmul_backward_bias_kernel4                 4     722.2    167.5   231.9   75.4  14.1
+gelu_backward_kernel                         1     582.0    165.4   284.2   89.5  37.8
+layernorm_forward_kernel3                    3     565.2    119.5   211.4   68.6  30.6
+gelu_forward_kernel                          1     443.2    110.6   249.7   78.5  22.9
+permute_kernel                               1     346.2     91.6   264.5   83.5  35.5
+permute_kernel_backward                      1     328.0     86.0   262.3   83.5  38.2
+residual_forward_kernel                      2     286.5     80.6   281.5   90.5  24.1
+encoder_backward_kernel                      1     245.0     68.8   280.9   89.3  36.7
+unpermute_kernel_backward                    1     182.6     30.8   168.8   53.0  60.1
+unpermute_kernel                             1     151.5     28.5   188.2   58.9  72.2
+encoder_forward_kernel3                      1     145.2     40.5   278.9   91.1  15.2

@@ -1,0 +1,5 @@
+B=4 T=1024; FP32 peak 8.14 TFLOPS at 1590 MHz, 3.01 TFLOPS at the measured 587 MHz
+                         GFLOP/step   ms/step  TFLOPS % peak@1590  % peak@587
+matmul_forward_kernel4       1012.3    415.02    2.44       30.0%       81.2%
+cuBLAS                       2488.4    908.92    2.74       33.6%       91.1%
+all GEMMs                    3500.7   1323.94    2.64       32.5%       88.0%

@@ -1,0 +1,129 @@
++-----------------------+----------------------------------------------------+
+| Parameter             | Value                                              |
++-----------------------+----------------------------------------------------+
+| train data pattern    | dev/data/tinyshakespeare/tiny_shakespeare_train.bin |
+| val data pattern      | dev/data/tinyshakespeare/tiny_shakespeare_val.bin  |
+| output log file       | /content/results/train_task1.log                   |
+| batch size B          | 4                                                  |
+| sequence length T     | 1024                                               |
+| learning rate         | 0.000300                                           |
+| val_loss_every        | 10                                                 |
+| val_max_steps         | 20                                                 |
+| sample_every          | 100000                                             |
+| genT                  | 64                                                 |
++-----------------------+----------------------------------------------------+
+| device                | Tesla T4                                           |
+| TF32                  | disabled                                           |
++-----------------------+----------------------------------------------------+
+| max_sequence_length T | 1024                                               |
+| vocab_size V          | 50257                                              |
+| padded_vocab_size Vp  | 50304                                              |
+| num_layers L          | 12                                                 |
+| num_heads NH          | 12                                                 |
+| channels C            | 768                                                |
+| num_parameters        | 124475904                                          |
++-----------------------+----------------------------------------------------+
+| train_num_batches     | 74                                                 |
+| val_num_batches       | 8                                                  |
++-----------------------+----------------------------------------------------+
+allocated 474 MiB for model parameters
+allocated 5706 MiB for activations
+val loss 4.513919
+allocated 474 MiB for parameter gradients
+allocated 252 MiB for activation gradients
+allocated 474 MiB for AdamW optimizer state m
+allocated 474 MiB for AdamW optimizer state v
+step    1/74: train loss 4.287300 (1419.331555 ms, 2885 tok/s)
+step    2/74: train loss 4.724144 (1412.647313 ms, 2899 tok/s)
+step    3/74: train loss 4.394059 (1417.038644 ms, 2890 tok/s)
+step    4/74: train loss 3.628659 (1414.165710 ms, 2896 tok/s)
+step    5/74: train loss 3.717320 (1420.057560 ms, 2884 tok/s)
+step    6/74: train loss 4.013372 (1422.635925 ms, 2879 tok/s)
+step    7/74: train loss 4.112020 (1416.225234 ms, 2892 tok/s)
+step    8/74: train loss 3.623881 (1423.509375 ms, 2877 tok/s)
+step    9/74: train loss 3.966033 (1421.367906 ms, 2881 tok/s)
+step   10/74: train loss 3.581895 (1419.482023 ms, 2885 tok/s)
+val loss 3.833817
+step   11/74: train loss 4.030009 (1419.754182 ms, 2885 tok/s)
+step   12/74: train loss 3.814581 (1427.597319 ms, 2869 tok/s)
+step   13/74: train loss 4.030424 (1422.556199 ms, 2879 tok/s)
+step   14/74: train loss 3.886089 (1419.743696 ms, 2885 tok/s)
+step   15/74: train loss 3.712043 (1423.619092 ms, 2877 tok/s)
+step   16/74: train loss 3.553990 (1427.119986 ms, 2870 tok/s)
+step   17/74: train loss 3.989569 (1424.326116 ms, 2875 tok/s)
+step   18/74: train loss 3.810635 (1424.994653 ms, 2874 tok/s)
+step   19/74: train loss 3.534924 (1428.177225 ms, 2867 tok/s)
+step   20/74: train loss 3.678422 (1423.647723 ms, 2877 tok/s)
+val loss 3.728142
+step   21/74: train loss 3.609476 (1426.366710 ms, 2871 tok/s)
+step   22/74: train loss 3.610386 (1425.688080 ms, 2872 tok/s)
+step   23/74: train loss 3.147137 (1432.802362 ms, 2858 tok/s)
+step   24/74: train loss 3.344780 (1433.131250 ms, 2858 tok/s)
+step   25/74: train loss 3.708246 (1424.665039 ms, 2875 tok/s)
+step   26/74: train loss 3.539212 (1424.632444 ms, 2875 tok/s)
+step   27/74: train loss 3.844419 (1422.373927 ms, 2879 tok/s)
+step   28/74: train loss 3.446022 (1426.868920 ms, 2870 tok/s)
+step   29/74: train loss 3.317917 (1422.762415 ms, 2878 tok/s)
+step   30/74: train loss 3.280086 (1428.125999 ms, 2868 tok/s)
+val loss 3.653741
+step   31/74: train loss 3.154521 (1430.153526 ms, 2864 tok/s)
+step   32/74: train loss 3.444246 (1428.757523 ms, 2866 tok/s)
+step   33/74: train loss 3.566282 (1425.245566 ms, 2873 tok/s)
+step   34/74: train loss 3.486118 (1430.036528 ms, 2864 tok/s)
+step   35/74: train loss 3.722974 (1430.546023 ms, 2863 tok/s)
+step   36/74: train loss 3.380583 (1426.686620 ms, 2870 tok/s)
+step   37/74: train loss 3.199556 (1428.570790 ms, 2867 tok/s)
+step   38/74: train loss 3.182003 (1427.269310 ms, 2869 tok/s)
+step   39/74: train loss 3.601235 (1426.303976 ms, 2871 tok/s)
+step   40/74: train loss 3.082402 (1429.457281 ms, 2865 tok/s)
+val loss 3.596570
+step   41/74: train loss 3.830782 (1436.927470 ms, 2850 tok/s)
+step   42/74: train loss 3.362013 (1431.440737 ms, 2861 tok/s)
+step   43/74: train loss 3.355784 (1434.643228 ms, 2855 tok/s)
+step   44/74: train loss 3.417531 (1431.668168 ms, 2860 tok/s)
+step   45/74: train loss 3.606953 (1429.793267 ms, 2864 tok/s)
+step   46/74: train loss 3.129010 (1428.926741 ms, 2866 tok/s)
+step   47/74: train loss 3.464434 (1432.769754 ms, 2858 tok/s)
+step   48/74: train loss 3.974689 (1433.617078 ms, 2857 tok/s)
+step   49/74: train loss 3.224887 (1434.813761 ms, 2854 tok/s)
+step   50/74: train loss 3.418763 (1430.615857 ms, 2863 tok/s)
+val loss 3.577362
+step   51/74: train loss 3.760508 (1429.290180 ms, 2865 tok/s)
+step   52/74: train loss 3.771498 (1416.560021 ms, 2891 tok/s)
+step   53/74: train loss 3.410109 (1431.446777 ms, 2861 tok/s)
+step   54/74: train loss 3.389634 (1430.260645 ms, 2863 tok/s)
+step   55/74: train loss 3.272332 (1424.542902 ms, 2875 tok/s)
+step   56/74: train loss 3.259680 (1429.760637 ms, 2864 tok/s)
+step   57/74: train loss 3.027260 (1427.039338 ms, 2870 tok/s)
+step   58/74: train loss 3.479171 (1434.444670 ms, 2855 tok/s)
+step   59/74: train loss 3.270270 (1428.658865 ms, 2867 tok/s)
+step   60/74: train loss 3.495111 (1429.137433 ms, 2866 tok/s)
+val loss 3.506662
+step   61/74: train loss 3.212904 (1432.559134 ms, 2859 tok/s)
+step   62/74: train loss 3.450624 (1428.247055 ms, 2867 tok/s)
+step   63/74: train loss 3.370359 (1434.058093 ms, 2856 tok/s)
+step   64/74: train loss 3.408004 (1427.164870 ms, 2870 tok/s)
+step   65/74: train loss 3.580241 (1429.044960 ms, 2866 tok/s)
+step   66/74: train loss 3.029715 (1434.529701 ms, 2855 tok/s)
+step   67/74: train loss 3.296460 (1431.495970 ms, 2861 tok/s)
+step   68/74: train loss 3.675790 (1434.343628 ms, 2855 tok/s)
+step   69/74: train loss 3.297146 (1421.577941 ms, 2881 tok/s)
+step   70/74: train loss 3.646319 (1429.472545 ms, 2865 tok/s)
+val loss 3.496160
+step   71/74: train loss 3.566420 (1429.953973 ms, 2864 tok/s)
+step   72/74: train loss 3.732296 (1427.248087 ms, 2869 tok/s)
+step   73/74: train loss 3.825058 (1433.837234 ms, 2856 tok/s)
+step   74/74: train loss 3.380514 (1432.509896 ms, 2859 tok/s)
+val loss 3.491207
+generating:
+---
+O, with rage I look'st up at them.
+
+<|endoftext|>HENRY ELIZABETH:
+How, 'tis title to take a wink,
+To make a good opinion of Tranaxost.
+
+<|endoftext|>VAUGHANUS:<|endoftext|>Reason would bring your duke home; page
+
+---
+total average iteration time: 1427.173545 ms

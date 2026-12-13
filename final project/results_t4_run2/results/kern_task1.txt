@@ -1,0 +1,39 @@
+GPU kernel time per step: 1374.46 ms
+
+By category:
+   64.3%    883.17 ms/step  GEMM (cuBLAS)
+   29.2%    401.41 ms/step  GEMM (matmul_forward_kernel4)
+    1.1%     15.51 ms/step  T1 softmax bwd
+    1.0%     13.61 ms/step  adamw
+    0.9%     12.07 ms/step  permute/unpermute
+    0.8%     10.95 ms/step  T1 gelu bwd + bias bwd
+    0.8%     10.94 ms/step  T1 softmax fwd
+    0.7%      9.21 ms/step  T1 fused_classifier
+    0.4%      6.10 ms/step  T1 layernorm bwd
+    0.4%      5.72 ms/step  gelu fwd
+    0.4%      5.38 ms/step  T1 residual + layernorm fwd
+    0.0%      0.40 ms/step  encoder
+
+Top 30 kernels:
+   29.2%    401.41 ms/step  x49   matmul_forward_kernel4(float *, const float *, const float *, const float *, int
+   26.0%    356.83 ms/step  x49   volta_sgemm_128x64_nn
+   17.4%    239.30 ms/step  x48   volta_sgemm_128x64_nt
+   12.0%    165.47 ms/step  x25   volta_sgemm_64x64_nt
+    4.8%     66.49 ms/step  x24   volta_sgemm_128x64_tn
+    4.0%     55.08 ms/step  x24   volta_sgemm_64x64_nn
+    1.1%     15.51 ms/step  x12   void task1::softmax_backward_kernel<float, (int)8>(T1 *, const T1 *, const T1 *,
+    1.0%     13.61 ms/step  x1    adamw_kernel2(float *, float *, float *, float *, long, float, float, float, flo
+    0.8%     10.94 ms/step  x12   void task1::softmax_forward_kernel<float, (int)8>(T1 *, const T1 *, float, int, 
+    0.7%      9.21 ms/step  x1    void task1::fused_classifier_kernel<float>(T1 *, float *, const float *, const i
+    0.5%      7.39 ms/step  x12   void task1::bias_backward_kernel<float, (bool)1, (int)8>(float *, T1 *, const T1
+    0.4%      6.10 ms/step  x25   void task1::layernorm_backward_kernel<float, (int)6>(T1 *, float *, float *, con
+    0.4%      5.72 ms/step  x12   gelu_forward_kernel(float *, const float *, int)
+    0.4%      5.38 ms/step  x25   void task1::residual_layernorm_forward_kernel<float>(T1 *, T1 *, float *, float 
+    0.3%      4.12 ms/step  x12   permute_kernel(float *, float *, float *, const float *, int, int, int, int)
+    0.3%      3.88 ms/step  x12   permute_kernel_backward(float *, const float *, const float *, const float *, in
+    0.2%      3.20 ms/step  x36   void task1::bias_backward_kernel<float, (bool)0, (int)8>(float *, T1 *, const T1
+    0.2%      2.35 ms/step  x12   unpermute_kernel_backward(float *, const float *, int, int, int, int)
+    0.1%      1.72 ms/step  x12   unpermute_kernel(float *, float *, int, int, int, int)
+    0.0%      0.36 ms/step  x48   task1::bias_finalize_kernel(float *, const float *, int, int)
+    0.0%      0.25 ms/step  x1    encoder_backward_kernel(float *, float *, const float *, const int *, int, int, 
+    0.0%      0.15 ms/step  x1    encoder_forward_kernel3(float4 *, const int *, const float4 *, const float4 *, i

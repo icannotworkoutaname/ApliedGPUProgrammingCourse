@@ -1,0 +1,15 @@
+device Tesla T4, N=4096 rows, C=768
+
+kernel                               base us  task1 us  speedup     GB/s   err32     err16  
+K1 residual+layernorm fwd              335.7     221.2    1.52x    227.6   1.8e-07   4.9e-04   PASS
+   (same, fp16 storage)                          112.9             222.9
+K1 layernorm fwd (no residual)         190.0     119.2    1.59x    211.1   1.6e-07   0.0e+00   PASS
+K2 gelu bwd + dbias (OC=3072)          892.9     637.4    1.40x    236.9   4.1e-07   3.4e-04   PASS
+   (same, fp16 storage)                          323.0             233.8
+K2 dbias (OC=768)                       85.3      62.9    1.36x    199.9   8.1e-08   1.2e-07   PASS
+K2 dbias (OC=2304)                     196.1     149.0    1.32x    253.3   1.6e-07   1.6e-07   PASS
+K2 dbias (OC=3072)                     282.6     195.6    1.44x    257.3   1.5e-07   1.5e-07   PASS
+K3 layernorm bwd                       389.0     240.2    1.62x    209.5   4.1e-07   4.1e-04   PASS
+   (same, fp16 storage)                          203.3             123.8
+
+ALL PASS (0 failing)

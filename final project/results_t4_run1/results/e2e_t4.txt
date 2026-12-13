@@ -1,0 +1,8 @@
+base 1797138746.528438131 1797138769.086540992 mean step time 1033.803 ms (20 steps), loss 6.969157 | device memory in use 7994 MiB of 14912 MiB
+task1 1797138769.091760600 1797138791.952363235 mean step time 1046.777 ms (20 steps), loss 6.969159 | device memory in use 7994 MiB of 14912 MiB
+task1 1797138791.957585001 1797138814.818787643 mean step time 1046.761 ms (20 steps), loss 6.969157 | device memory in use 7994 MiB of 14912 MiB
+base 1797138814.824132877 1797138837.865235218 mean step time 1056.014 ms (20 steps), loss 6.969154 | device memory in use 7994 MiB of 14912 MiB
+base 1797138837.873913934 1797138861.238792246 mean step time 1068.290 ms (20 steps), loss 6.969157 | device memory in use 7994 MiB of 14912 MiB
+task1 1797138861.246747757 1797138884.801433471 mean step time 1073.861 ms (20 steps), loss 6.969154 | device memory in use 7994 MiB of 14912 MiB
+task1 1797138884.806407062 1797138908.174043519 mean step time 1072.619 ms (20 steps), loss 6.969157 | device memory in use 7994 MiB of 14912 MiB
+base 1797138908.179546243 1797138931.839450902 mean step time 1085.857 ms (20 steps), loss 6.969155 | device memory in use 7994 MiB of 14912 MiB
