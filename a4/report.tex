@@ -1,0 +1,299 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\definecolor{kthblue}{HTML}{004791}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\emergencystretch=2em
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\renewcommand{\contentsname}{}
+\newcommand{\tocentry}[1]{\addcontentsline{toc}{section}{#1}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=kthblue,
+    urlcolor=kthblue,
+    pdftitle={Applied GPU Programming -- Assignment 4},
+    pdfauthor={Group 40: Yuanyu Zhang, Hongen Wang, Xinyang Li},
+}
+\title{Applied GPU Programming -- Assignment 4}
+\author{Group 40 -- Yuanyu Zhang, Hongen Wang, Xinyang Li}
+\date{12 December 2026}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Applied GPU Programming -- Group 40}
+\fancyhead[R]{\small Assignment 4}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.0cm}
+
+\begingroup
+\setlength{\fboxsep}{12pt}
+\colorbox{kthblue}{\includegraphics[height=2.8cm]{kth-logo.png}}
+\endgroup
+
+\vspace{0.35cm}
+{\footnotesize KTH Electrical Engineering and Computer Science}
+
+\vspace{1.6cm}
+
+{\LARGE\bfseries Assignment 4\\[0.45cm]
+Thread Scheduling and CUDA Streams}
+
+\vspace{1.2cm}
+
+{\small Applied GPU Programming \textperiodcentered\ HT26}
+
+\vfill
+
+{\large Group 40}\\[0.55cm]
+{\normalsize Yuanyu Zhang \textperiodcentered\ Hongen Wang \textperiodcentered\ Xinyang Li}
+
+\vspace{1.4cm}
+
+{\small Stockholm, 12 December 2026}
+\vspace*{0.3cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+\tableofcontents
+\vspace{1.5em}
+
+\section*{Experimental environments}
+\tocentry{Experimental environments}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+Question & GPU and system & CUDA and profilers & Purpose \\
+\midrule
+Q2 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs, 6 GB), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1 & Correctness, end-to-end timing and stream timelines \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Q2 times are host times of stages (2) to (4). A run starts when the first copy is issued and ends when \texttt{cudaDeviceSynchronize()} returns after the last copy back. Times from the sweeps (sections 3 and 4) are medians of three rounds; the slowest round of a configuration is typically 2 to 7\% slower than the fastest, and 17\% at \(M=4096\). Nsight Systems numbers come from a single profiled run.
+
+% =====================================================================
+\clearpage
+\section*{Question 2: CUDA Streams}
+\tocentry{Question 2: CUDA Streams}
+
+\texttt{Q2/matmul\_streams.cu} computes \(C=AB\) for \(M\times M\) float matrices with the naive kernel of Assignment 1: one thread per element of \(C\), \(16\times16\) blocks and a loop over \(k\). The kernel now takes leading dimensions, which lets it compute a block of rows or a tile of \(C\). Three double matrices of size \(16384^2\) would need 6\,GiB, all of the GPU memory, hence float.
+
+Stage (1), allocation and initialisation, is not timed. Host matrices are pinned with \texttt{cudaMallocHost}, which asynchronous copies need in order to overlap with kernels.
+
+The program has three versions:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{1 stream} (original): copy \(A\) and \(B\), one kernel, copy \(C\) back.
+\item \textbf{Row segments}: \(A\) is cut into segments of \(S_\text{seg}\) rows, and segment \(i\) goes to stream \(i \bmod 4\). \(B\) is copied whole first, on stream 0, followed by an event; each other stream waits for that event before its first kernel. For each segment, its stream copies the \(A\) segment to the device, computes the matching \(S_\text{seg}\) rows of \(C\) from the segment and the whole \(B\), and copies them back. The last segment is shorter when \(S_\text{seg}\) does not divide \(M\).
+\item \textbf{Tiles} (question 4): described in section 4.
+\end{enumerate}
+
+Under WSL2 the GPU has a single copy engine (\texttt{asyncEngineCount} = 1), which makes the issue order matter. In \emph{depth-first} order the host issues the copy in, the kernel and the copy out of one segment before moving to the next. The copy engine then holds the copy out of segment \(k\) ahead of the copy in of segment \(k+1\). That copy out waits for kernel \(k\), the copy in behind it waits as well, and no copy overlaps a kernel. In \emph{breadth-first} order the host issues the copies in of four segments, then their four kernels, then their four copies out; the next copies in are queued while the kernels run. All results use breadth-first order unless stated otherwise.
+
+\subsection*{1. Correctness}
+Each input element is \(k/16\) with \(k\in[0,16]\), chosen by a hash of its index. Products are multiples of \(2^{-8}\), and no partial sum exceeds \(M\le2^{14}\). Every partial sum thus fits in 22 significant bits, within the 24 of a float, and the result is the same for any order of the additions. We compare results bit for bit in two steps:
+\begin{enumerate}[leftmargin=*]
+\item The CPU computes reference elements in double and compares them with the 1-stream GPU result. For \(M=1024\) it checks all \(M^2\) elements. For larger \(M\) it checks 64 sampled rows (the first, the last and 62 random ones) against 64 sampled columns, minus duplicates.
+\item \(C\) is filled with NaN on the host and on the device, and the streamed version runs again. All \(M^2\) elements must be bit-identical to the 1-stream result. A segment that is skipped, computed from the wrong rows or not copied back leaves NaN or a wrong value.
+\end{enumerate}
+With the \(i \bmod 17\) initialisation of Assignment 1, rows \(r\) and \(r+17\) of \(A\) would be equal, and a segment copied from the wrong place could still produce the right values. The hash avoids this.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Validation runs (\texttt{results/correctness.csv}). Each \(M\) runs the 1-stream version and seven streamed configurations; all 32 runs pass.}
+\label{tab:q2-correct}
+\begin{tabularx}{\textwidth}{@{}rYrr@{}}
+\toprule
+\(M\) & Streamed configurations & CPU-checked elements & Elements compared bit for bit \\
+\midrule
+1024 & \multirow{4}{=}{rows \(S_\text{seg}=4\), 256 and 100 (breadth), 100 (depth); tiles \(T=256\) and 200 (breadth), 200 (depth)} & 1{,}048{,}576 (all) & 1{,}048{,}576 \\
+2048 & & 4{,}032 & 4{,}194{,}304 \\
+4096 & & 4{,}096 & 16{,}777{,}216 \\
+8192 & & 4{,}096 & 67{,}108{,}864 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sizes 100 and 200 do not divide \(M\) and also exercise a short last segment and partial tiles at the right and bottom edges of \(C\). Every streamed configuration reproduces the 1-stream result exactly.
+
+\subsection*{2. Overlap of communication and computation}
+We profiled one timed run of each configuration with Nsight Systems (\texttt{--trace=cuda,nvtx}); an NVTX range marks the timed run. Figure~\ref{fig:q2-timeline} shows the row-segment version at \(M=2048\) with \(S_\text{seg}=256\) in both issue orders. Table~\ref{tab:q2-overlap} lists kernel and copy busy times taken from the CUDA trace of the same profiles.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Q2/results/gui_rows256_2048.png}\\[2pt]
+{\small (a) Breadth-first issue order (\texttt{nsys\_rows256\_2048.nsys-rep}).}\\[6pt]
+\includegraphics[width=\textwidth]{Q2/results/gui_rows256_depth_2048.png}\\[2pt]
+{\small (b) Depth-first issue order (\texttt{nsys\_rows256\_depth\_2048.nsys-rep}).}
+\caption{Nsight Systems timeline of one timed run, 4 streams, \(M=2048\), \(S_\text{seg}=256\). Kernels are blue, host-to-device copies green, device-to-host copies pink. The NVTX row of the CPU thread at the bottom spans the end-to-end time, 24.9\,ms in (a) and 29.1\,ms in (b); the NVTX rows under the streams cover only the work on each stream. In (a) copies of one stream run during kernels of other streams. In (b) each copy waits for the previous kernel.}
+\label{fig:q2-timeline}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{One timed run per profile (\texttt{results/nsys\_overlap.txt}). ``Hidden'' is the copy time during which a kernel was running. ``First kernel'' is the time from the start of the first copy to the start of the first kernel.}
+\label{tab:q2-overlap}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Profile & Total (ms) & Kernels (ms) & Copies (ms) & Hidden & First kernel (ms) \\
+\midrule
+1 stream, \(M=2048\) & 26.9 & 22.5 & 4.0 & 0\% & 2.74 \\
+rows 256, breadth, \(M=2048\) & 24.9 & 22.6 & 3.9 & 47\% & 1.54 \\
+rows 256, depth, \(M=2048\) & 29.1 & 23.0 & 3.9 & 0\% & 1.56 \\
+rows 4, breadth, \(M=2048\) & 64.9 & 38.6 & 5.3 & 23\% & 1.36 \\
+tiles 256, \(M=2048\) & 25.6 & 22.9 & 4.1 & 52\% & 0.39 \\
+rows 512, \(M=8192\) & 1407.5 & 1375.2 & 62.0 & 49\% & 22.2 \\
+tiles 1024, \(M=8192\) & 1408.4 & 1377.1 & 62.2 & 53\% & 5.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With breadth-first order, 47\% of the copy time at \(M=2048\) falls inside kernel execution. Each kernel has 2048 blocks, far more than the 180 the GPU holds at once (section 4). Kernels of different streams therefore overlap only at their ends, by about 0.25\,ms, when the next kernel takes the SMs freed by the last blocks of the previous one. Three parts of the copy time stay exposed:
+\begin{enumerate}[leftmargin=*]
+\item the whole \(B\), a third of all copied data, which must arrive before the first kernel;
+\item the last segment of \(C\), copied back after the last kernel;
+\item the switch between the two waves of four segments, near +600\,ms in Figure~\ref{fig:q2-timeline}a. The copy engine runs copies in issue order: the uploads of \(A_4\) to \(A_7\) wait behind the download of \(C_3\), which itself waits for the fourth kernel. No kernel runs for about 0.5\,ms.
+\end{enumerate}
+With depth-first order no copy overlaps a kernel. Each of the eight segments also adds about 0.3\,ms of idle time around its copies, and the run takes 29.1\,ms against 26.9\,ms with one stream. Pinned host-to-device copies reached 12.4 to 12.9\,GB/s.
+
+\subsection*{3. Performance and segment size}
+Figure~\ref{fig:q2-bars} compares the original version, 4 streams with segments of 4 rows, and the best segment size we found. Figure~\ref{fig:q2-tuning} shows the speedup over the original for every segment size and both issue orders.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{Q2/results/q2_bars_rows.png}
+\caption{End-to-end time (stages 2--4) of the original version, 4 streams with \(S_\text{seg}=4\) rows, and 4 streams with the best \(S_\text{seg}\). Median of three interleaved rounds; logarithmic axis. Labels give the speedup over 1 stream.}
+\label{fig:q2-bars}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Q2/results/q2_tuning_rows.png}
+\caption{Speedup over 1 stream as a function of the segment size, for breadth-first (solid) and depth-first (dashed) issue order.}
+\label{fig:q2-tuning}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{End-to-end times in ms (\texttt{results/best.csv}).}
+\label{tab:q2-best}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(M\) & 1 stream & \(S_\text{seg}=4\) & Best \(S_\text{seg}\) & Best time (speedup) \\
+\midrule
+1024 & 3.77 & 10.06 (0.38\(\times\)) & 256 & 3.56 (1.06\(\times\)) \\
+2048 & 26.75 & 61.99 (0.43\(\times\)) & 256 & 23.78 (1.12\(\times\)) \\
+4096 & 205.9 & 350.9 (0.59\(\times\)) & 1024 & 208.6 (0.99\(\times\)) \\
+8192 & 1653 & 2562 (0.65\(\times\)) & 512 & 1596 (1.04\(\times\)) \\
+16384 & 13505 & 20511 (0.66\(\times\)) & 32 & 13283 (1.02\(\times\)) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Streams gain little, and less as \(M\) grows, because they can only hide copy time. The copies move \(3M^2\) floats while the kernel performs \(2M^3\) floating-point operations, and the copy share falls as \(1/M\). In the profiles the copies take 4.0 of 26.9\,ms (15\%) of the 1-stream run at \(M=2048\) and 62 of 1408\,ms (4.4\%) of the row-segment run at \(M=8192\). Hiding all of them would give at most about 1.17\(\times\) and 1.05\(\times\); about half is hidden in practice (section 2). At \(M=4096\) the measured gain is smaller than the variation between rounds.
+
+The sweep shows three regimes of segment size:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Small segments are slow.} With \(S_\text{seg}=4\) only 4 of the 16 rows of a block lie inside the segment and 75\% of the threads idle; at \(M=2048\) the kernel time grows from 22.5 to 38.6\,ms (Table~\ref{tab:q2-overlap}). The run also issues \(M/4\) kernels and \(M/2\) copies (8192 copies at \(M=16384\)), each with a fixed cost, and copies of 4 rows reach only 9.8\,GB/s against 12.7\,GB/s for 256 rows. Overall, 4-row segments are 1.5 to 2.7 times slower than the original.
+\item \textbf{At small \(M\), larger segments are faster up to \(M/4\)}, the largest size we tested. At \(M=1024\) the speedup rises from 0.85\(\times\) at 32 rows to 1.06\(\times\) at 256 rows. A segment of \(S_\text{seg}\) rows launches \(S_\text{seg}M/256\) blocks: 256 blocks for 64 rows at \(M=1024\), about 1.4 times the 180 the GPU holds, and the end of every kernel leaves SMs idle. Four segments of \(M/4\) rows still form one full wave, in which the copies of one stream overlap the kernels of the others.
+\item \textbf{At \(M\ge4096\) the curve is flat.} From 32 rows up to \(M/4\) the speedups lie between 0.95\(\times\) and 1.04\(\times\), within the variation between rounds.
+\end{enumerate}
+Depth-first order is much slower with small segments or small \(M\): 0.12\(\times\) at \(M=1024\) with 4-row segments and 0.81\(\times\) with 256 rows. At \(M\ge8192\) with segments of 128 rows or more, the two orders differ by at most 0.04\(\times\), as the exposed copies are a small part of the run.
+
+\subsection*{4. Tiles}
+In this version \(C\) is cut into \(T\times T\) tiles, taken in row-major order, and tile \(t\) goes to stream \(t \bmod 4\). Tile \((i,j)\) needs row panel \(i\) of \(A\) (\(T\times M\), contiguous) and column panel \(j\) of \(B\) (\(M\times T\)). The column panel is copied with \texttt{cudaMemcpy2DAsync}: \(M\) rows of \(T\) floats, with a pitch of \(M\) floats on both sides, directly into its place in the device copy of \(B\). Each panel is copied once, by the first stream that needs it, which then records an event; every other stream that needs the panel waits on that event with \texttt{cudaStreamWaitEvent}. The tile of \(C\) is copied back with \texttt{cudaMemcpy2DAsync}.
+
+The first row of tiles brings in \(B\) one column panel at a time, and the first kernel waits only for \(A_0\) and \(B_0\). After the first row all of \(B\) is on the device, and later rows only need their \(A\) panel.
+
+\textbf{Correctness.} The tile version passes the same checks as the row version (Table~\ref{tab:q2-correct}), with \(T=256\), and with \(T=200\), which leaves partial tiles, in both issue orders.
+
+\textbf{Timeline.} Figure~\ref{fig:q2-tiles-timeline} shows one run with \(T=256\) at \(M=2048\). The first kernel starts 0.39\,ms after the first copy, against 1.54\,ms with row segments, and at \(M=8192\) after 5.4\,ms against 22.2\,ms (Table~\ref{tab:q2-overlap}). The hidden share of the copy time rises slightly, from 47--49\% to 52--53\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Q2/results/gui_tiles256_2048.png}
+\caption{Nsight Systems timeline of one timed run of the tile version, \(M=2048\), \(T=256\) (\texttt{nsys\_tiles256\_2048.nsys-rep}); the end-to-end time is 25.6\,ms. The first kernel, on stream 13, starts after the first \(A\) panel and the first \(B\) panel; streams 14 to 16 copy the other \(B\) panels while it runs. Each row of tiles starts on stream 13 (8 tiles per row, 4 streams), so stream 13 also copies the \(A\) panels of the later rows.}
+\label{fig:q2-tiles-timeline}
+\end{figure}
+
+\textbf{Performance.} Figure~\ref{fig:q2-tile-bars} and Table~\ref{tab:q2-tiles} repeat the comparison of section 3 for tiles, with the smallest tile we tested (\(64\times64\)) in place of the 4-row segments. The best tiles are as fast as the best row segments, within the noise. Waiting for \(B\) happens only once, at the start, and is small next to the kernel time: 22\,ms of a 1.4\,s run at \(M=8192\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{Q2/results/q2_bars_tiles.png}
+\caption{End-to-end time of the original version, \(64\times64\) tiles, the best tile size and the best row segments. Median of three interleaved rounds; logarithmic axis.}
+\label{fig:q2-tile-bars}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{End-to-end times in ms for tiles (\texttt{results/best.csv}).}
+\label{tab:q2-tiles}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(M\) & 1 stream & \(64\times64\) tiles & Best tile & Best row segment \\
+\midrule
+1024 & 3.77 & 9.92 (0.38\(\times\)) & 3.51 (1.08\(\times\)), \(T=512\) & 3.56 (1.06\(\times\)) \\
+2048 & 26.75 & 77.02 (0.35\(\times\)) & 23.41 (1.14\(\times\)), \(T=256\) & 23.78 (1.12\(\times\)) \\
+4096 & 205.9 & 507.2 (0.41\(\times\)) & 211.1 (0.98\(\times\)), \(T=2048\) & 208.6 (0.99\(\times\)) \\
+8192 & 1653 & 3399 (0.49\(\times\)) & 1594 (1.04\(\times\)), \(T=4096\) & 1596 (1.04\(\times\)) \\
+16384 & 13505 & 23433 (0.58\(\times\)) & 13347 (1.01\(\times\)), \(T=512\) & 13283 (1.02\(\times\)) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Q2/results/q2_tuning_tiles.png}
+\caption{Speedup over 1 stream as a function of the tile edge \(T\).}
+\label{fig:q2-tile-tuning}
+\end{figure}
+
+\textbf{Choosing the tile size.} Three limits bound \(T\), and the sweep in Figure~\ref{fig:q2-tile-tuning} tests them:
+\begin{enumerate}[leftmargin=*]
+\item \emph{Enough blocks per kernel.} A tile kernel has \((T/16)^2\) blocks of 256 threads. With 40 registers per thread an SM holds 6 such blocks (the register file and the 1536-thread limit both allow 6), 180 on the whole GPU. A \(64\times64\) tile has 16 blocks and leaves about half of the 30 SMs idle. A \(256\times256\) tile has 256 blocks, about 1.4 waves, and its partial last wave leaves SMs idle; \(T=512\) gives 1024 blocks.
+\item \emph{Large enough copies.} A panel copy is \(4TM\) bytes, 1\,MB for \(T=256\) and \(M=1024\). Small tiles mean many 2D copies with short rows (256 bytes for \(T=64\)) and \((M/T)^2\) kernel launches. Together with the idle SMs, this makes \(64\times64\) tiles 1.7 to 2.9 times slower than the original.
+\item \emph{At least one tile per stream.} \((M/T)^2\ge4\) requires \(T\le M/2\).
+\end{enumerate}
+For \(M\ge2048\), every tile size from 256 to \(M/2\) is within 0.03\(\times\) of the best one. At \(M=1024\), where each tile kernel is short, \(T=512\) (1.08\(\times\)) is clearly faster than \(T=256\) (0.98\(\times\)), the effect of the first limit. \(T=512\) meets all three limits for every tested \(M\) and is at most 0.03\(\times\) slower than the best tile at each size, which makes it our choice.
+
+\end{document}

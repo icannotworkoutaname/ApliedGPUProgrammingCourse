@@ -1,0 +1,7 @@
+base_2048: 2048 -m base
+rows4_2048: 2048 -m rows -s 4
+rows256_2048: 2048 -m rows -s 256
+rows256_depth_2048: 2048 -m rows -s 256 -o depth
+tiles256_2048: 2048 -m tiles -s 256
+rows512_8192: 8192 -m rows -s 512
+tiles1024_8192: 8192 -m tiles -s 1024
