@@ -2,7 +2,7 @@
 
 Members: Yuanyu Zhang, Hongen Wang, Xinyang Li
 
-The [group report](HW4_Group40.pdf) covers question 2, CUDA streams. To rebuild it, run
+The [group report](HW4_Group40.pdf) covers thread scheduling and CUDA streams. To rebuild it, run
 `latexmk -pdf -jobname=HW4_Group40 report.tex` in this directory.
 
 ## Layout
@@ -11,12 +11,39 @@ The [group report](HW4_Group40.pdf) covers question 2, CUDA streams. To rebuild 
 README.md                 this file
 report.tex                report source
 kth-logo.png              cover logo
+Q1/
+    q1_picture.cu         pixel doubling, warp counting and pixel checks
+    a4_Q1.ipynb           Colab runner, calculations and saved outputs
+    sync_results.py       transfers source and retrieves results when files are saved
+    results/              warp_counts.csv and verification.txt from Colab
 Q2/
     matmul_streams.cu     1-stream original, row segments, tiles and validation
     run_local.sh          builds, validates, sweeps and profiles
     plot_q2.py            charts and Nsight Systems overlap table
     results/              output of run_local.sh
 ```
+
+## Question 1: Thread scheduling and execution efficiency
+
+1. Open the repository in VS Code and allow its automatic tasks.
+2. Open [a4_Q1.ipynb](Q1/a4_Q1.ipynb), select a Colab T4 GPU and choose **Run All**.
+3. After `PASS`, save the notebook. The sync task copies [warp_counts.csv](Q1/results/warp_counts.csv)
+   and [verification.txt](Q1/results/verification.txt) into `a4/Q1/results/`.
+
+Edit [q1_picture.cu](Q1/q1_picture.cu) to change the CUDA program. The sync task updates
+the copy sent to Colab. If automatic tasks are disabled, run `python Q1/sync_results.py --watch`
+from `a4/` before starting the notebook.
+
+| Image (width × height) | Grid (blocks) | Total warps | Divergent warps |
+|---|---|---:|---:|
+| 800 × 600 | 13 × 38 | 15,808 | 0 |
+| 600 × 800 | 10 × 50 | 16,000 | 800 |
+| 600 × 899 | 10 × 57 | 18,240 | 899 |
+
+Every row of a block has 64 threads, or two warps. Each thread records 1 if it has a
+pixel and 0 otherwise. The CPU adds the flags in groups of 32. A sum of 0 means every
+thread skips the write. A sum of 32 means every thread writes. Any other sum means the
+warp diverges.
 
 ## Question 2: CUDA Streams
 

@@ -40,7 +40,7 @@
 }
 \title{Applied GPU Programming -- Assignment 4}
 \author{Group 40 -- Yuanyu Zhang, Hongen Wang, Xinyang Li}
-\date{12 December 2026}
+\date{15 December 2026}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -83,7 +83,7 @@ Thread Scheduling and CUDA Streams}
 
 \vspace{1.4cm}
 
-{\small Stockholm, 12 December 2026}
+{\small Stockholm, 15 December 2026}
 \vspace*{0.3cm}
 \end{titlepage}
 \hypersetup{pageanchor=true}
@@ -100,12 +100,81 @@ Thread Scheduling and CUDA Streams}
 \toprule
 Question & GPU and system & CUDA and profilers & Purpose \\
 \midrule
+Q1 & Tesla T4, Google Colab & CUDA C++ compiled with \texttt{nvcc}, Python & Check warp counts and every output pixel for three image sizes \\
+\addlinespace
 Q2 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs, 6 GB), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1 & Correctness, end-to-end timing and stream timelines \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Q2 times are host times of stages (2) to (4). A run starts when the first copy is issued and ends when \texttt{cudaDeviceSynchronize()} returns after the last copy back. Times from the sweeps (sections 3 and 4) are medians of three rounds; the slowest round of a configuration is typically 2 to 7\% slower than the fastest, and 17\% at \(M=4096\). Nsight Systems numbers come from a single profiled run.
+
+% =====================================================================
+\clearpage
+\section*{Question 1: Thread Scheduling and Execution Efficiency}
+\tocentry{Question 1: Thread Scheduling and Execution Efficiency}
+
+Each thread in \texttt{PictureKernel} doubles one pixel if its row and column
+are inside the image. CUDA groups 32 consecutive threads into a warp,
+counting across the columns first. Each row of a \(64\times16\) block
+contains two warps. One covers columns 0--31 and the other covers
+columns 32--63 within the block. The 16 rows give \(2\times16=32\) warps.
+
+The grid rounds up to cover the image. Including every warp in the boundary
+blocks, the total is
+\[
+  W=32\left\lceil\frac{X}{64}\right\rceil
+       \left\lceil\frac{Y}{16}\right\rceil .
+\]
+A warp diverges at the bounds check when some threads write and others
+skip the write. All 32 threads share the same row, so a row below the
+image makes the entire warp skip. Only the right edge can split a warp.
+This happens once per valid row when \(X\) is not divisible by 32.
+
+\begin{table}[H]
+\centering
+\caption{Warp counts for the three images. Full, divergent and empty warps
+have 32, 1--31 and 0 in-bounds lanes, respectively.}
+\label{tab:q1-warps}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Image \(X\times Y\) & Grid \(G_x\times G_y\) & Total & Full & Divergent & Empty \\
+\midrule
+\(800\times600\) & \(13\times38\) & 15,808 & 15,000 & \textbf{0}   & 808 \\
+\(600\times800\) & \(10\times50\) & 16,000 & 14,400 & \textbf{800} & 800 \\
+\(600\times899\) & \(10\times57\) & 18,240 & 16,182 & \textbf{899} & 1,159 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{1. Width 800, height 600}
+The grid launches \(13\times38\times32=15{,}808\) warps.
+Since \(800=12\times64+32\), the last block across each valid row has one
+warp covering columns 768--799 and one covering 800--831. All lanes in
+the first write a pixel and all lanes in the second skip the write. The
+eight padded rows also skip every write. Thus \textbf{0 warps diverge}.
+
+\subsection*{2. Width 600, height 800}
+The grid launches \(10\times50\times32=16{,}000\) warps.
+Since \(600=9\times64+24\), the first warp of the last block across covers
+columns 576--607. Its first 24 lanes write pixels and the remaining eight
+skip the write. The second warp is empty. All 800 rows are valid, giving
+\textbf{800 divergent warps}.
+
+\subsection*{3. Width 600, height 899}
+The same split of 24 threads inside and eight outside occurs once on each
+valid row. There are 56 complete
+groups of 16 rows and three valid rows in the last group. The other
+13 rows are entirely out of bounds. Thus \(56\times16+3=\mathbf{899}\)
+\textbf{ warps diverge}, out of \(10\times57\times32=18{,}240\) launched.
+
+\textbf{Colab verification.} Each GPU thread records 1 if it has a pixel
+and 0 otherwise. We keep the extra columns in this array so that every
+group of 32 entries in a row corresponds to one warp. The CPU adds each
+group. A sum of 0 or 32 means all threads made the same decision. Any
+other sum indicates divergence at the pixel test. The Tesla T4 run matched
+Table~\ref{tab:q1-warps}, and all 1,499,400 output pixels equalled twice
+their input values.
 
 % =====================================================================
 \clearpage
