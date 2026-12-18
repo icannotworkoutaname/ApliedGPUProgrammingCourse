@@ -138,6 +138,11 @@ sweep at `dimX=1024`), Bonus.4 (prefetch on/off at `nsteps=100`, three runs) and
 (Nsight Compute profile of the SpMV kernel and Nsight Systems Unified Memory page-fault traces)
 results into `results/`. `plot_results.py` turns the CSVs into the three report figures.
 
+The report answers the four official Bonus questions in `description.md` in order: SpMV FLOPS at
+`dimX` 1024, 2048, 4096 and 8192; the Nsight Compute Roofline Analysis and Compute Workload
+Analysis (`Bonus/results/ncu_details.txt`); relative error versus `nsteps` at `dimX=1024`; and
+Unified Memory prefetching with Nsight Systems page-fault metrics (`Bonus/results/nsys_summary.csv`).
+
 ### Environment
 
 Tesla T4 on Google Colab (compute capability 7.5, 40 SMs, driver 580.82.07), CUDA 13.0,
