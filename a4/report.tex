@@ -325,7 +325,7 @@ The first row of tiles brings in \(B\) one column panel at a time, and the first
 \label{fig:q2-tiles-timeline}
 \end{figure}
 
-\textbf{Performance.} Figure~\ref{fig:q2-tile-bars} and Table~\ref{tab:q2-tiles} repeat the comparison of section 3 for tiles, with the smallest tile we tested (\(64\times64\)) in place of the 4-row segments. The best tiles are as fast as the best row segments, within the noise. Waiting for \(B\) happens only once, at the start, and is small next to the kernel time: 22\,ms of a 1.4\,s run at \(M=8192\).
+\textbf{Performance.} Figure~\ref{fig:q2-tile-bars} and Table~\ref{tab:q2-tiles} repeat the comparison of section 3 for tiles, with the smallest tile we tested (\(64\times64\)) in place of the 4-row segments. The best tiles are as fast as the best row segments, within the noise. In the row version the whole \(B\) must be copied before the first kernel, 22\,ms of a 1.4\,s run at \(M=8192\); with tiles the first kernel waits only for the first \(A\) and \(B\) panels, 5.4\,ms, and the remaining panels are copied during the first row of tiles (Table~\ref{tab:q2-overlap}).
 
 \begin{figure}[H]
 \centering

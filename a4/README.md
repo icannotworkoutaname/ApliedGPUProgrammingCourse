@@ -21,7 +21,7 @@ Q2/
     matmul_streams.cu     1-stream original, row segments, tiles and validation
     run_local.sh          builds, validates, sweeps and profiles
     plot_q2.py            charts and Nsight Systems overlap table
-    results/              output of run_local.sh
+    results/              output of run_local.sh and Nsight Systems GUI screenshots
 Bonus/
     heat.cu               1D heat equation with cuSPARSE, cuBLAS and Unified Memory
     run_colab.sh          builds, benchmarks, profiles and summarizes on Colab
