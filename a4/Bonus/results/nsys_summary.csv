@@ -1,0 +1,3 @@
+prefetch,Total CPU Page Faults,Total GPU PageFaults,Total HtoD Migration Size (MB),Total DtoH Migration Size (MB),Unified HtoD memcpy count,Unified HtoD memcpy MB,iters,spmv_ms_total,first_spmv_ms,loop_ms,gflops,rel_error
+1,0,0,0,0,25,50.336,100,44.270264,6.072000,74.374367,16.305792,3.294557e+02
+0,145,492,50.336,0,1397,50.336,100,60.445084,22.243872,90.672958,16.304535,3.294557e+02

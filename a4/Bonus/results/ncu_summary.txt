@@ -1,0 +1,19 @@
+Nsight Compute summary: cuSPARSE csrmv_v3_kernel SpMV at dimX=1048576
+(second SpMV call, --launch-skip 1, --clock-control none)
+nnz = 3145722, FLOP per SpMV = 2*nnz = 6291444
+FP64 GFLOP/s (2*nnz / duration) = 21.4778
+duration = 292.928000 us  [gpu__time_duration.sum]
+dram_throughput_pct = 78.960449 %  [gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed]
+dram_bytes_per_second = 244.933690 Gbyte/s  [dram__bytes.sum.per_second]
+sm_throughput_pct = 34.317682 %  [sm__throughput.avg.pct_of_peak_sustained_elapsed]
+fp64_pipe_active_pct = 34.317682 %  [sm__pipe_fp64_cycles_active.avg.pct_of_peak_sustained_elapsed]
+achieved_occupancy_pct = 49.240274 %  [sm__warps_active.avg.pct_of_peak_sustained_active]
+ipc_active = 0.313996 inst/cycle  [sm__inst_executed.avg.per_cycle_active]
+ipc_elapsed = 0.309605 inst/cycle  [sm__inst_executed.avg.per_cycle_elapsed]
+l1_hit_rate_pct = 18.186675 %  [l1tex__t_sector_hit_rate.pct]
+l2_hit_rate_pct = 19.280672 %  [lts__t_sector_hit_rate.pct]
+sm_frequency_per_second = 1.499439 Ghz  [sm__cycles_elapsed.avg.per_second]
+sm_cycles_elapsed = 439227.800000 cycle  [sm__cycles_elapsed.avg]
+roofline: workload achieved 17% of FP64 peak performance
+FP64 pipeline utilization = 34.3% of elapsed cycles
+FP64 instructions: 0 fused, 368640 non-fused

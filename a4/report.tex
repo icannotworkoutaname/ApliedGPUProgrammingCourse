@@ -40,7 +40,7 @@
 }
 \title{Applied GPU Programming -- Assignment 4}
 \author{Group 40 -- Yuanyu Zhang, Hongen Wang, Xinyang Li}
-\date{15 December 2026}
+\date{18 December 2026}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -83,7 +83,7 @@ Thread Scheduling and CUDA Streams}
 
 \vspace{1.4cm}
 
-{\small Stockholm, 15 December 2026}
+{\small Stockholm, 18 December 2026}
 \vspace*{0.3cm}
 \end{titlepage}
 \hypersetup{pageanchor=true}
@@ -103,6 +103,8 @@ Question & GPU and system & CUDA and profilers & Purpose \\
 Q1 & Tesla T4, Google Colab & CUDA C++ compiled with \texttt{nvcc}, Python & Check warp counts and every output pixel for three image sizes \\
 \addlinespace
 Q2 & RTX 3060 Laptop GPU (CC 8.6, 30 SMs, 6 GB), Windows 11 + WSL2 Ubuntu 24.04, driver 566.36 & CUDA 12.6.85, Nsight Systems 2026.6.1 & Correctness, end-to-end timing and stream timelines \\
+\addlinespace
+Bonus & Tesla T4 (CC 7.5, 40 SMs), Google Colab, driver 580.82.07 & CUDA 13.0, cuSPARSE 12.6.3, cuBLAS 13.1.1, Nsight Compute 2025.3.1, Nsight Systems 2025.3.1 & SpMV performance, roofline, convergence and Unified Memory prefetching \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -364,5 +366,166 @@ The first row of tiles brings in \(B\) one column panel at a time, and the first
 \item \emph{At least one tile per stream.} \((M/T)^2\ge4\) requires \(T\le M/2\).
 \end{enumerate}
 For \(M\ge2048\), every tile size from 256 to \(M/2\) is within 0.03\(\times\) of the best one. At \(M=1024\), where each tile kernel is short, \(T=512\) (1.08\(\times\)) is clearly faster than \(T=256\) (0.98\(\times\)), the effect of the first limit. \(T=512\) meets all three limits for every tested \(M\) and is at most 0.03\(\times\) slower than the best tile at each size, which makes it our choice.
+
+% =====================================================================
+\clearpage
+\section*{Bonus: NVIDIA Libraries and Unified Memory}
+\tocentry{Bonus: NVIDIA Libraries and Unified Memory}
+
+We completed the official \texttt{hw4-heat-template.cu} using cuSPARSE, cuBLAS and Unified Memory. The official wording of the Bonus questions was not available to us, so the four sub-questions were reconstructed as: (1) SpMV performance for several \texttt{dimX}, (2) an Nsight Compute roofline and compute-workload analysis of the SpMV kernel, (3) relative error versus \texttt{nsteps} at \texttt{dimX}=1024, and (4) the effect of Unified Memory prefetching. The parameters of each experiment are stated in its subsection. All runs use \(\alpha=0.4\), boundary values 200 and 300, a zero initial profile, and prefetching enabled unless stated otherwise. The early-exit test \(\lVert A\cdot\texttt{temp}\rVert<10^{-4}\) never fired: \texttt{iters} equals \texttt{nsteps} in every run. Nsight Compute ran with \texttt{--clock-control none} because the GPU clocks cannot be locked on Colab.
+
+All times come from CUDA events. One SpMV is timed by a pair of events around the \texttt{cusparseSpMV} call; the first call is reported separately and excluded from the mean because it carries the lazy library setup and, without prefetching, the page-fault cost. A second event pair spans the whole time loop, which also contains the cuBLAS axpy and norm calls and the host read of the norm.
+
+\subsection*{Implementation}
+All template TODOs are completed in \texttt{Bonus/heat.cu}. The five arrays \texttt{temp}, \texttt{tmp}, \texttt{A}, \texttt{AColIndx} and \texttt{ARowPtr} are allocated with \texttt{cudaMallocManaged}. \texttt{matrixInit} fills the CSR stencil \(\{1,-2,1\}\) for rows \(1\) to \(\texttt{dimX}-2\) and leaves the first and last rows empty, giving \(\texttt{nnz}=3\,\texttt{dimX}-6\). The template never set \texttt{ARowPtr[0]}, and managed memory is not guaranteed to be zero-initialized, so the code sets it to 0.
+
+The legacy \texttt{cusparseMatDescr\_t}/\texttt{csrmv} interface was removed in CUDA 12, so the program uses the generic API: \texttt{cusparseSpMatDescr\_t} and \texttt{cusparseDnVecDescr\_t} descriptors, \texttt{cusparseSpMV\_bufferSize} to size a caller-allocated buffer, and \texttt{cusparseSpMV} with \texttt{CUSPARSE\_SPMV\_ALG\_DEFAULT}. Both handles use host pointer mode for the scalar arguments. Each step computes \texttt{tmp = A*temp} with \texttt{cusparseSpMV}, \texttt{temp = alpha*tmp + temp} with \texttt{cublasDaxpy}, and \(\lVert\texttt{tmp}\rVert\) with \texttt{cublasDnrm2}; the loop exits when that norm falls below \(10^{-4}\). The exact solution is the linear profile from 200 to 300, generated on the device with \texttt{thrust::sequence}, and the relative error is \(\lVert\texttt{exact}-\texttt{temp}\rVert/\lVert\texttt{temp}\rVert\), as the template's comments prescribe.
+
+Prefetching is active only when \texttt{cudaDevAttrConcurrentManagedAccess} is non-zero and the optional third argument is 1 (the default). Before \texttt{matrixInit}, \texttt{A} is prefetched to the host and the prefetch is synchronized. Before the time loop, all five managed arrays are prefetched to the device and the prefetch is synchronized. Passing \texttt{0} as the third argument, or running on a device without concurrent managed access, skips both calls, so the arrays are migrated on demand by page faults.
+
+\subsection*{Bonus.1: SpMV performance}
+\texttt{dimX} was swept over 1024, 2048, 4096, 8192, 65536 and 1048576 with \texttt{nsteps}=1000, three runs per size, prefetching enabled. Each SpMV performs \(2\,\texttt{nnz}\) floating-point operations. Table~\ref{tab:bonus-spmv} lists the mean of the three runs and Figure~\ref{fig:bonus-spmv} plots the same data (\texttt{results/bonus1\_mean.csv}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{SpMV performance versus \texttt{dimX} at \texttt{nsteps}=1000 on the Tesla T4 (mean of three runs, prefetching on). The mean SpMV excludes the first call over the 999 remaining iterations; the loop column is the whole time loop.}
+\label{tab:bonus-spmv}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\texttt{dimX} & Mean SpMV (ms) & First SpMV (ms) & Loop (ms) & GFLOP/s \\
+\midrule
+1024    & 0.0208 & 4.90 & 191.5 & 0.305 \\
+2048    & 0.0212 & 7.47 & 154.1 & 0.586 \\
+4096    & 0.0176 & 5.32 & 144.9 & 1.426 \\
+8192    & 0.0165 & 5.33 & 143.0 & 2.978 \\
+65536   & 0.0279 & 5.47 & 156.2 & 14.10 \\
+1048576 & 0.3450 & 5.39 & 611.6 & 18.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Bonus/results/bonus1_gflops.png}
+\caption{SpMV GFLOP/s and mean SpMV duration versus \texttt{dimX} at \texttt{nsteps}=1000 on the Tesla T4. Each point is the mean of three runs; error bars are the standard deviation of the three GFLOP/s values. The first call is excluded.}
+\label{fig:bonus-spmv}
+\end{figure}
+
+Two regimes are visible. Up to \(\texttt{dimX}=8192\) the SpMV is so small that its measured duration sits at a launch-latency floor of 0.016--0.021\,ms; the work grows with \texttt{dimX} while the time does not, so GFLOP/s rises nearly linearly from 0.305 to 2.98. The first SpMV is 4.9--7.5\,ms in every row, almost independent of \texttt{dimX} because it is dominated by the lazy library setup, and is excluded from the mean. At \(\texttt{dimX}=65536\) the mean time reaches 0.0279\,ms and 14.10\,GFLOP/s; at 1048576 it is 0.345\,ms and 18.24\,GFLOP/s, where the rate saturates because the kernel is limited by DRAM bandwidth rather than by arithmetic or launch overhead (Bonus.2). The loop column also contains the axpy, the norm and a host synchronization per step; at small \texttt{dimX} these per-step overheads dominate the loop (191.5\,ms for 1000 steps at \texttt{dimX}=1024), while at 1048576 the accumulated SpMV time is 350\,ms of the 611.6\,ms loop.
+
+\subsection*{Bonus.2: Roofline and compute workload}
+Nsight Compute profiled the second SpMV call of \texttt{./heat 1048576 4} with \texttt{--launch-skip 1} and \texttt{--launch-count 1}, selecting the \texttt{csrmv\_v3\_kernel} kernel by name. The run used \texttt{--set full} and \texttt{--clock-control none}. The kernel is cuSPARSE's generic CSR SpMV, launched as 8192 blocks of 32 threads with 64 registers per thread. Table~\ref{tab:bonus-ncu} lists the recorded metrics (\texttt{results/ncu\_summary.txt}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Nsight Compute metrics for the second SpMV at \texttt{dimX}=1048576 (\texttt{csrmv\_v3\_kernel}, \texttt{nsteps}=4).}
+\label{tab:bonus-ncu}
+\begin{tabularx}{\textwidth}{@{}Yr@{}}
+\toprule
+Metric & Value \\
+\midrule
+Duration & 292.93\,\(\mu\)s \\
+Non-zeros (\(\texttt{nnz}=3\,\texttt{dimX}-6\)) & 3{,}145{,}722 \\
+Useful FLOP (\(2\,\texttt{nnz}\)) & 6{,}291{,}444 \\
+Useful-FLOP rate (\(2\,\texttt{nnz}/\text{duration}\)) & 21.48\,GFLOP/s \\
+DRAM throughput & 78.96\% (244.93\,GB/s) \\
+SM throughput & 34.32\% \\
+FP64 pipe active & 34.32\% \\
+Achieved occupancy (theoretical) & 49.24\% (50\%) \\
+IPC active & 0.314\,inst/cycle \\
+L1 hit rate & 18.19\% \\
+L2 hit rate & 19.28\% \\
+SM clock & 1.499\,GHz \\
+FP64 instructions & 0 fused, 368{,}640 non-fused \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For this stencil each nonzero row produces 6\,FLOP (three multiply-adds) and needs about 3 values (24\,B), 3 column indices (12\,B), 1 row pointer (4\,B), 1 read of \texttt{temp} (8\,B) and 1 write to \texttt{tmp} (8\,B), or 56\,B per row. The arithmetic intensity is therefore \(6/56\approx0.11\)\,FLOP/B, so the kernel is memory-bound. The measured 78.96\% of peak DRAM throughput against 34.32\% SM throughput confirms this. The achieved DRAM rate is 244.93\,GB/s, and 6{,}291{,}444 useful FLOP in 292.93\,\(\mu\)s gives 21.48\,GFLOP/s.
+
+Achieved occupancy is 49.24\% against a theoretical 50\%, capped by the 16 one-warp blocks that fit on an SM; the 32-thread blocks limit the SM to 16 warps. IPC active is 0.314 instructions per cycle and issue slots are busy only 7.75\%, which is expected for a memory-bound kernel that spends most cycles waiting on DRAM. The L1 hit rate is 18.19\% and the L2 hit rate 19.28\%: the matrix and vector streams have little reuse, so most sectors come from DRAM. All of this points to DRAM as the bottleneck.
+
+Two performance figures in the ncu output should not be mixed. The 21.48\,GFLOP/s above is the useful algorithmic rate, \(2\,\texttt{nnz}/\text{duration}\). Nsight Compute's roofline text instead reports that the workload achieved 17\% of this device's FP64 peak performance, based on the instructions executed: it counts 368{,}640 non-fused FP64 instructions and no fused ones, which at 32 threads per warp is about \(1.18\times10^7\) thread-level FP64 instructions, roughly 1.9 times the \(6.29\times10^6\) useful FLOP. Against the T4 datasheet FP64 peak of about 0.25\,TFLOP/s, 17\% is about 42\,GFLOP/s, consistent with that instruction count rather than with the useful-FLOP rate. The useful-FLOP rate measures the SpMV's algorithmic throughput; ncu's percentage measures executed FP64 instructions against the FP64 roofline.
+
+Concrete ways to improve the kernel, in order of expected benefit:
+\begin{enumerate}[leftmargin=*]
+\item \emph{Fuse the step.} The accumulated SpMV time is 350\,ms of the 611.6\,ms loop at \texttt{dimX}=1048576 (Bonus.1), so the two cuBLAS calls and the host synchronization spend about 260\,ms on separate passes over the vectors. A custom kernel that computes \texttt{temp += alpha*(A*temp)} and accumulates the norm in one launch would remove the extra reads and writes of \texttt{tmp} and \texttt{temp} and two launches per step.
+\item \emph{Improve the SpMV memory access pattern.} Nsight Compute reports uncoalesced global accesses: on average only 29.3 of the 32 bytes per sector are used by global loads, which Nsight Compute applies to the 94.2\% of load sectors that miss in L2, and shared accesses show a 4.6-way average bank conflict on loads with 46\% of all shared wavefronts excessive; the estimated speedups are 5.1\% and 45.1\%. For this fixed three-point stencil, a specialised kernel could avoid loading the values and column indices at all and read only \texttt{temp} and write \texttt{tmp}, 16\,B per row instead of 56\,B.
+\item \emph{Use FMA and raise occupancy.} Nsight Compute counts 368{,}640 non-fused FP64 instructions and 0 fused ones (estimated 17.16\% speedup from fusing pairs of non-fused instructions) and notes that 50\% theoretical occupancy is below the eight warps per scheduler the SM can hold (estimated 21.04\% speedup). Both help only after memory traffic is reduced, since DRAM is already the busier unit.
+\item \emph{Single precision.} The device has a 32:1 FP32 to FP64 ratio. Using FP32 arrays and SpMV halves every byte in the 56\,B model and could nearly double bandwidth-limited throughput, provided the accuracy of the heat simulation remains acceptable.
+\end{enumerate}
+
+\subsection*{Bonus.3: Relative error versus \texttt{nsteps}}
+\texttt{dimX} was fixed at 1024, prefetching was enabled, and \texttt{nsteps} took the values 100, 1000, 5000, 10000 and 20000, one run each. Table~\ref{tab:bonus-error} and Figure~\ref{fig:bonus-error} show the measured error (\texttt{results/bonus3\_relative\_error.csv}). The iteration count equalled \texttt{nsteps} in all five runs, so the early exit never fired. The two values that overlap with the other sweeps agree exactly: 5.829536 at 1000 steps equals the \texttt{dimX}=1024 value in Bonus.1, and 10.18576 at 100 steps equals the \texttt{dimX}=1024 value in Bonus.4.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Relative error versus \texttt{nsteps} at \texttt{dimX}=1024 (prefetching on).}
+\label{tab:bonus-error}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+\texttt{nsteps} & Iterations & Relative error \\
+\midrule
+100   & 100   & 10.19 \\
+1000  & 1000  & 5.83 \\
+5000  & 5000  & 3.77 \\
+10000 & 10000 & 3.07 \\
+20000 & 20000 & 2.45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{Bonus/results/bonus3_relative_error.png}
+\caption{Relative error \(\lVert\texttt{exact}-\texttt{temp}\rVert/\lVert\texttt{temp}\rVert\) versus \texttt{nsteps} at \texttt{dimX}=1024 on the Tesla T4, logarithmic axes.}
+\label{fig:bonus-error}
+\end{figure}
+
+The error is defined as
+\[
+  e=\frac{\lVert\texttt{exact}-\texttt{temp}\rVert_2}{\lVert\texttt{temp}\rVert_2},
+\]
+the definition in the template's comments. The denominator is the norm of the approximation, not of the exact solution. At small \texttt{nsteps} the interior of the rod is still near its zero initial state while the exact solution is a ramp from 200 to 300, so the numerator is much larger than the denominator and \(e\) exceeds 1. That is a property of the chosen denominator, not a sign of instability.
+
+The step is the explicit finite-difference update with \(\alpha=0.4\). The highest-frequency mode is amplified by \(|1-4\alpha|=0.6<1\), so the scheme is stable because \(\alpha<\tfrac12\). The fixed endpoints affect the interior only over a diffusion length \(\sqrt{2\alpha\,\texttt{nsteps}}\): about 9 lattice sites after 100 steps and 126 after 20000 steps at \(\alpha=0.4\), well short of \(\texttt{dimX}=1024\). The error therefore falls only slowly, with a local log-log slope of about 0.24 from 100 to 1000 steps and about 0.33 from 10000 to 20000 steps, consistent with the square-root growth of the penetration depth rather than exponential convergence.
+
+Reaching steady state requires the slowest mode of the discrete Laplacian to decay. Its eigenvalue is \(4\sin^2(\pi/(2(\texttt{dimX}-1)))\approx\pi^2/\texttt{dimX}^2\), so the e-fold time is about \(\texttt{dimX}^2/(\alpha\pi^2)\approx2.7\times10^5\) steps at \texttt{dimX}=1024 and \(\alpha=0.4\). In other words steady state needs on the order of \(\texttt{dimX}^2/\alpha\) steps, far more than the 20000 steps tested, which is why the error is still 2.45 at the largest \texttt{nsteps}.
+
+\subsection*{Bonus.4: Effect of Unified Memory prefetching}
+Prefetching was compared with and without it at \texttt{dimX}=1024, 65536, 1048576 and 16777216, with \texttt{nsteps}=100 and three runs per configuration. Table~\ref{tab:bonus-prefetch} and Figure~\ref{fig:bonus-prefetch} use the means of the three runs (\texttt{results/bonus4\_prefetch\_mean.csv}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Unified Memory prefetching off and on at \texttt{nsteps}=100 (mean of three runs).}
+\label{tab:bonus-prefetch}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{First SpMV (ms)} & \multicolumn{2}{c}{Loop (ms)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\texttt{dimX} & Off & On & Off & On \\
+\midrule
+1024     & 5.60  & 6.00 & 17.43  & 17.69 \\
+65536    & 6.69  & 6.24 & 19.73  & 20.16 \\
+1048576  & 16.78 & 5.03 & 76.88  & 63.77 \\
+16777216 & 198.34 & 9.50 & 981.32 & 790.16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Bonus/results/bonus4_prefetch.png}
+\caption{First SpMV time and total time loop with prefetching off and on, at \texttt{nsteps}=100 on the Tesla T4 (mean of three runs, logarithmic axes).}
+\label{fig:bonus-prefetch}
+\end{figure}
+
+Prefetching helps only when the managed footprint is large enough for on-demand page migration to be visible. At \texttt{dimX}=1024 and 65536 the first SpMV is 5.6--6.7\,ms in both modes, dominated by lazy library setup rather than by migration; the loop differences (17.43 against 17.69\,ms and 19.73 against 20.16\,ms) are within run-to-run noise, and the synchronized prefetch does not pay off. At \texttt{dimX}=1048576 the first SpMV falls from 16.78 to 5.03\,ms and the loop from 76.88 to 63.77\,ms. At 16777216 the first SpMV falls 21-fold, from 198.34 to 9.50\,ms, and the loop falls from 981.32 to 790.16\,ms. The steady mean SpMV excluding the first call is unchanged to within noise in all cases (for example 0.3560 against 0.3490\,ms at 1048576 and 5.499 against 5.487\,ms at 16777216), because after the first call all pages are resident either way. The loop gain therefore comes from removing the page-fault cost at the start of the loop; the remaining difference is small next to the steady-state time.
+
+Nsight Systems recorded the page faults directly for one run at \texttt{dimX}=1048576 and \texttt{nsteps}=100 (\texttt{results/nsys\_summary.csv}). With prefetching there were 0 CPU and 0 GPU page faults, and 25 unified host-to-device copies moved 50.336\,MB. Without prefetching there were 145 CPU and 492 GPU page faults, 1397 unified host-to-device copies, and the same 50.336\,MB migrated on demand. In that profiled run the first SpMV took 6.07\,ms with prefetching and 22.24\,ms without, and the loop took 74.37\,ms against 90.67\,ms; the single-run timings differ from the three-run means above but show the same effect. Page-fault handling, not slower steady-state SpMV execution, is what prefetching removes.
 
 \end{document}

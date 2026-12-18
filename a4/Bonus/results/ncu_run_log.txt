@@ -1,0 +1,19 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 5364 (/content/Bonus/heat)
+==PROF== Profiling "csrmv_v3_kernel": 0%....50%....100% - 33 passes
+The X dimension of the grid is 1048576 
+The number of time steps to perform is 4 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 165742 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 6747 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 11904 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3476 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 7237 microseconds 
+Iterations performed: 4 (requested 4)
+First SpMV: 103.1234 ms, mean SpMV (excluding first): 1506.8739 ms, SpMV total: 4623.7451 ms, loop: 4641.1519 ms
+SpMV FLOP per call: 6291444, performance: 0.0042 GFLOP/s
+The relative error of the approximation is 5.915703e+02
+RESULT,1048576,4,4,1,4623.745117,103.123360,4641.151855,0.004175,5.915703e+02
+==PROF== Disconnected from process 5364
+==PROF== Report: /content/Bonus/results/ncu_spmv_1048576.ncu-rep

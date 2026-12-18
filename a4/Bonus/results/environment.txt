@@ -1,0 +1,18 @@
+date: Fri Dec 18 08:40:13 UTC 2026
+name, compute_cap, driver_version, memory.total [MiB]
+Tesla T4, 7.5, 580.82.07, 15360 MiB
+GPU: Tesla T4 (compute capability 7.5, 40 SMs, 14.6 GiB)
+CUDA driver version: 13.0
+CUDA runtime version: 13.0
+cuBLAS version: 130101
+cuSPARSE version: 12603
+--- nvcc ---
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+--- ncu ---
+Copyright (c) 2018-2025 NVIDIA Corporation
+Version 2025.3.1.0 (build 36398880) (public-release)
+--- nsys ---
+NVIDIA Nsight Systems version 2025.3.1.0
+--- profiling note ---
+ncu is run with --clock-control none because GPU clocks cannot be locked on Colab T4.
