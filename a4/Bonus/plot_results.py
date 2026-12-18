@@ -43,10 +43,10 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def annotate_points(ax, xs, ys, fmt="{:.2f}"):
+def annotate_points(ax, xs, ys, fmt="{:.2f}", dy=5):
     for x, y in zip(xs, ys):
         ax.annotate(fmt.format(y), (x, y), textcoords="offset points",
-                    xytext=(0, 5), ha="center", fontsize=7, color=TEXT2)
+                    xytext=(0, dy), ha="center", fontsize=7, color=TEXT2)
 
 
 # ---------------------------------------------------------------- Bonus.1 --
@@ -99,15 +99,21 @@ def plot_bonus3(results_dir):
     rows = read_csv(results_dir / "bonus3_relative_error.csv")
     xs = [int(r["nsteps"]) for r in rows]
     errs = [float(r["rel_error"]) for r in rows]
+    tmpls = [float(r["rel_error_tmpl"]) for r in rows]
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
-    ax.plot(xs, errs, color=C_ON, marker="o", ms=5, lw=1.6)
+    ax.plot(xs, errs, color=C_ON, marker="o", ms=5, lw=1.6,
+            label="official: ||temp - exact|| / ||exact||")
+    ax.plot(xs, tmpls, color=C_OFF, marker="s", ms=5, lw=1.6,
+            label="template: ||temp - exact|| / ||temp||")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("nsteps")
-    ax.set_ylabel("relative error  ||exact - temp|| / ||temp||")
+    ax.set_ylabel("relative error")
     ax.set_title("Relative error vs nsteps (dimX=1024, T4)")
-    annotate_points(ax, xs, errs, fmt="{:.3g}")
+    ax.legend(frameon=False, fontsize=8)
+    annotate_points(ax, xs, errs, fmt="{:.3g}", dy=6)
+    annotate_points(ax, xs, tmpls, fmt="{:.3g}", dy=-12)
     fig.tight_layout()
     fig.savefig(results_dir / "bonus3_relative_error.png")
     plt.close(fig)

@@ -120,7 +120,8 @@ template omitted. Each time step computes `tmp = A * temp` with the generic `cus
 (the legacy `csrmv` routines no longer exist in CUDA 12), `temp = alpha * tmp + temp` with
 `cublasDaxpy`, and `||tmp||` with `cublasDnrm2`, exiting early if the norm drops below `1e-4`.
 The exact solution is the linear profile from 200 to 300, generated with `thrust::sequence`, and
-the printed relative error is `||exact - temp|| / ||temp||`.
+the printed relative error follows the official definition in the assignment PDF, `||temp - exact|| / ||exact||`;
+the template's commented variant, `||temp - exact|| / ||temp||`, is also printed as `rel_error_tmpl`.
 
 Every SpMV is timed with CUDA events; the first call is reported separately and excluded from the
 mean because it carries the lazy library setup. The program also reports the total loop time,

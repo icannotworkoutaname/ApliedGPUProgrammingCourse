@@ -1,29 +1,28 @@
-[5364] heat@127.0.0.1
+[1611] heat@127.0.0.1
   void csrmv_v3_kernel<integral_constant<bool, 0>, int, int, double, double, double, double, void>(KernelCoeffs<T7>, const T3 *, const T2 *, const T3 *, const T4 *, T2, int, int, const T5 *, T6 *, T3 *, T7 *) (8192, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 7.5
     Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
     Section: GPU Speed Of Light Throughput
     ----------------------- ----------- ------------
     Metric Name             Metric Unit Metric Value
     ----------------------- ----------- ------------
-    DRAM Frequency                  Ghz         4.85
-    SM Frequency                    Ghz         1.29
-    Elapsed Cycles                cycle       377502
-    Memory Throughput                 %        78.96
-    DRAM Throughput                   %        78.96
-    Duration                         us       292.93
-    L1/TEX Cache Throughput           %        32.63
-    L2 Cache Throughput               %        16.65
-    SM Active Cycles              cycle    433085.50
-    Compute (SM) Throughput           %        34.32
+    DRAM Frequency                  Ghz         4.69
+    SM Frequency                    Ghz         1.22
+    Elapsed Cycles                cycle       362314
+    Memory Throughput                 %        81.01
+    DRAM Throughput                   %        81.01
+    Duration                         us       294.94
+    L1/TEX Cache Throughput           %        32.70
+    L2 Cache Throughput               %        17.38
+    SM Active Cycles              cycle    427068.17
+    Compute (SM) Throughput           %        34.40
     ----------------------- ----------- ------------
 
-    OPT   Memory is more heavily utilized than Compute: Look at the Memory Workload Analysis section to identify the    
-          DRAM bottleneck. Check memory replay (coalescing) metrics to make sure you're efficiently utilizing the       
-          bytes transferred. Also consider whether it is possible to do more work per memory access (kernel fusion) or  
-          whether there are values you can (re)compute.                                                                 
+    INF   This workload is utilizing greater than 80.0% of the available compute or memory performance of the device.   
+          To further improve performance, work will likely need to be shifted from the most utilized to another unit.   
+          Start by analyzing DRAM in the Memory Workload Analysis section.                                              
 
     Section: GPU Speed Of Light Roofline Chart
-    OPT   Est. Speedup: 33.25%                                                                                          
+    OPT   Est. Speedup: 33.32%                                                                                          
           The ratio of peak float (FP32) to double (FP64) performance on this device is 32:1. The workload achieved 0%  
           of this device's FP32 peak performance and 17% of its FP64 peak performance. If Compute Workload Analysis     
           determines that this workload is FP64 bound, consider using 32-bit precision floating point operations to     
@@ -44,14 +43,14 @@
     -------------------- ----------- ------------
     Metric Name          Metric Unit Metric Value
     -------------------- ----------- ------------
-    Executed Ipc Active   inst/cycle         0.31
+    Executed Ipc Active   inst/cycle         0.32
     Executed Ipc Elapsed  inst/cycle         0.31
-    Issue Slots Busy               %         7.75
-    Issued Ipc Active     inst/cycle         0.31
-    SM Busy                        %        34.32
+    Issue Slots Busy               %         7.76
+    Issued Ipc Active     inst/cycle         0.32
+    SM Busy                        %        34.40
     -------------------- ----------- ------------
 
-    INF   FP64 is the highest-utilized pipeline (34.3%) based on elapsed cycles in the workload, taking into account    
+    INF   FP64 is the highest-utilized pipeline (34.4%) based on elapsed cycles in the workload, taking into account    
           the rates of its different instructions. It executes 64-bit floating point operations. It is well-utilized,   
           but should not be a bottleneck.                                                                               
 
@@ -61,54 +60,54 @@
     -------------------------------------- ----------- ------------
     Local Memory Spilling Requests                                0
     Local Memory Spilling Request Overhead           %            0
-    Memory Throughput                          Gbyte/s       244.93
-    Mem Busy                                         %        16.65
-    Max Bandwidth                                    %        78.96
+    Memory Throughput                          Gbyte/s       243.27
+    Mem Busy                                         %        17.38
+    Max Bandwidth                                    %        81.01
     L1/TEX Hit Rate                                  %        18.19
     L2 Hit Rate                                      %        19.28
-    Mem Pipes Busy                                   %        14.92
+    Mem Pipes Busy                                   %        14.96
     -------------------------------------- ----------- ------------
 
     Section: Memory Workload Analysis Tables
-    OPT   Est. Speedup: 5.259%                                                                                          
+    OPT   Est. Speedup: 5.395%                                                                                          
           The memory access pattern for global loads from DRAM might not be optimal. On average, only 29.3 of the 32    
           bytes transmitted per sector are utilized by each thread. This applies to the 94.2% of sectors missed in L2.  
           This could possibly be caused by a stride between threads. Check the Source Counters section for uncoalesced  
           global loads.                                                                                                 
     ----- --------------------------------------------------------------------------------------------------------------
-    OPT   Est. Speedup: 3.263%                                                                                          
+    OPT   Est. Speedup: 3.27%                                                                                           
           The memory access pattern for global stores to L1TEX might not be optimal. On average, only 28.8 of the 32    
           bytes transmitted per sector are utilized by each thread. This could possibly be caused by a stride between   
           threads. Check the Source Counters section for uncoalesced global stores.                                     
     ----- --------------------------------------------------------------------------------------------------------------
-    OPT   Est. Speedup: 13.42%                                                                                          
+    OPT   Est. Speedup: 13.45%                                                                                          
           The memory access pattern for shared loads might not be optimal and causes on average a 4.6 - way bank        
-          conflict across all 106496 shared load requests.This results in 200285 bank conflicts,  which represent       
-          41.13% of the overall 487005 wavefronts for shared loads. Check the Source Counters section for uncoalesced   
+          conflict across all 106496 shared load requests.This results in 200267 bank conflicts,  which represent       
+          41.12% of the overall 486987 wavefronts for shared loads. Check the Source Counters section for uncoalesced   
           shared loads.                                                                                                 
     ----- --------------------------------------------------------------------------------------------------------------
-    OPT   Est. Speedup: 16.03%                                                                                          
+    OPT   Est. Speedup: 15.91%                                                                                          
           The memory access pattern for shared stores might not be optimal and causes on average a 2.8 - way bank       
-          conflict across all 450560 shared store requests.This results in 622659 bank conflicts,  which represent      
-          49.13% of the overall 1267321 wavefronts for shared stores. Check the Source Counters section for             
+          conflict across all 450560 shared store requests.This results in 616787 bank conflicts,  which represent      
+          48.66% of the overall 1267450 wavefronts for shared stores. Check the Source Counters section for             
           uncoalesced shared stores.                                                                                    
 
     Section: Scheduler Statistics
     ---------------------------- ----------- ------------
     Metric Name                  Metric Unit Metric Value
     ---------------------------- ----------- ------------
-    One or More Eligible                   %         7.79
+    One or More Eligible                   %         7.84
     Issued Warp Per Scheduler                        0.08
-    No Eligible                            %        92.21
-    Active Warps Per Scheduler          warp         3.89
+    No Eligible                            %        92.16
+    Active Warps Per Scheduler          warp         3.91
     Eligible Warps Per Scheduler        warp         0.09
     ---------------------------- ----------- ------------
 
-    OPT   Est. Local Speedup: 21.04%                                                                                    
+    OPT   Est. Local Speedup: 18.99%                                                                                    
           Every scheduler is capable of issuing one instruction per cycle, but for this workload each scheduler only    
           issues an instruction every 12.8 cycles. This might leave hardware resources underutilized and may lead to    
           less optimal performance. Out of the maximum of 8 warps per scheduler, this workload allocates an average of  
-          3.89 active warps per scheduler, but only an average of 0.09 warps were eligible per cycle. Eligible warps    
+          3.91 active warps per scheduler, but only an average of 0.09 warps were eligible per cycle. Eligible warps    
           are the subset of active warps that are ready to issue their next instruction. Every cycle with no eligible   
           warp results in no instruction being issued and the issue slot remains unused. To increase the number of      
           eligible warps, avoid possible load imbalances due to highly different execution durations per warp.          
@@ -118,19 +117,19 @@
     ---------------------------------------- ----------- ------------
     Metric Name                              Metric Unit Metric Value
     ---------------------------------------- ----------- ------------
-    Warp Cycles Per Issued Instruction             cycle        50.00
-    Warp Cycles Per Executed Instruction           cycle        50.04
+    Warp Cycles Per Issued Instruction             cycle        49.90
+    Warp Cycles Per Executed Instruction           cycle        49.93
     Avg. Active Threads Per Warp                                31.26
     Avg. Not Predicated Off Threads Per Warp                    29.85
     ---------------------------------------- ----------- ------------
 
-    OPT   Est. Speedup: 21.04%                                                                                          
-          On average, each warp of this workload spends 40.7 cycles being stalled waiting for a scoreboard dependency   
+    OPT   Est. Speedup: 18.99%                                                                                          
+          On average, each warp of this workload spends 40.6 cycles being stalled waiting for a scoreboard dependency   
           on a L1TEX (local, global, surface, texture) operation. Find the instruction producing the data being waited  
           upon to identify the culprit. To reduce the number of cycles waiting on L1TEX data accesses verify the        
           memory access patterns are optimal for the target architecture, attempt to increase cache hit rates by        
           increasing data locality (coalescing), or by changing the cache configuration. Consider moving frequently     
-          used data to shared memory. This stall type represents about 81.5% of the total average of 50.0 cycles        
+          used data to shared memory. This stall type represents about 81.4% of the total average of 49.9 cycles        
           between issuing two instructions.                                                                             
     ----- --------------------------------------------------------------------------------------------------------------
     INF   Check the Warp Stall Sampling (All Samples) table for the top stall locations in your source based on         
@@ -144,11 +143,11 @@
     ---------------------------------------- ----------- ------------
     Avg. Executed Instructions Per Scheduler        inst     33996.76
     Executed Instructions                           inst      5439481
-    Avg. Issued Instructions Per Scheduler          inst     34021.38
-    Issued Instructions                             inst      5443420
+    Avg. Issued Instructions Per Scheduler          inst     34021.32
+    Issued Instructions                             inst      5443411
     ---------------------------------------- ----------- ------------
 
-    OPT   Est. Speedup: 17.16%                                                                                          
+    OPT   Est. Speedup: 17.2%                                                                                           
           This kernel executes 0 fused and 368640 non-fused FP64 instructions. By converting pairs of non-fused         
           instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
           higher-throughput equivalent, the achieved FP64 performance could be increased by up to 50% (relative to its  
@@ -185,11 +184,11 @@
     Block Limit Warps                     block           32
     Theoretical Active Warps per SM        warp           16
     Theoretical Occupancy                     %           50
-    Achieved Occupancy                        %        49.24
-    Achieved Active Warps Per SM           warp        15.76
+    Achieved Occupancy                        %        49.82
+    Achieved Active Warps Per SM           warp        15.94
     ------------------------------- ----------- ------------
 
-    OPT   Est. Speedup: 21.04%                                                                                          
+    OPT   Est. Speedup: 18.99%                                                                                          
           The 4.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
           hardware maximum of 8. This kernel's theoretical occupancy (50.0%) is limited by the number of blocks that    
           can fit on the SM.                                                                                            
@@ -198,16 +197,16 @@
     -------------------------- ----------- ------------
     Metric Name                Metric Unit Metric Value
     -------------------------- ----------- ------------
-    Average DRAM Active Cycles       cycle   1121061.50
-    Total DRAM Elapsed Cycles        cycle     11358208
-    Average L1 Active Cycles         cycle    433085.50
-    Total L1 Elapsed Cycles          cycle     17569112
-    Average L2 Active Cycles         cycle    405851.09
-    Total L2 Elapsed Cycles          cycle     11386880
-    Average SM Active Cycles         cycle    433085.50
-    Total SM Elapsed Cycles          cycle     17569112
-    Average SMSP Active Cycles       cycle    436839.58
-    Total SMSP Elapsed Cycles        cycle     70276448
+    Average DRAM Active Cycles       cycle   1121111.50
+    Total DRAM Elapsed Cycles        cycle     11071488
+    Average L1 Active Cycles         cycle    427068.17
+    Total L1 Elapsed Cycles          cycle     17527488
+    Average L2 Active Cycles         cycle    404558.12
+    Total L2 Elapsed Cycles          cycle     10899904
+    Average SM Active Cycles         cycle    427068.17
+    Total SM Elapsed Cycles          cycle     17527488
+    Average SMSP Active Cycles       cycle    433957.81
+    Total SMSP Elapsed Cycles        cycle     70109952
     -------------------------- ----------- ------------
 
     Section: Source Counters
@@ -220,14 +219,14 @@
     Avg. Divergent Branches      branches        51.20
     ------------------------- ----------- ------------
 
-    OPT   Est. Speedup: 5.088%                                                                                          
+    OPT   Est. Speedup: 5.298%                                                                                          
           This kernel has uncoalesced global accesses resulting in a total of 98304 excessive sectors (4% of the total  
           2203643 sectors). Check the L2 Theoretical Sectors Global Excessive table for the primary source locations.   
           The CUDA Programming Guide                                                                                    
           (https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#device-memory-accesses) has additional      
           information on reducing uncoalesced device memory accesses.                                                   
     ----- --------------------------------------------------------------------------------------------------------------
-    OPT   Est. Speedup: 45.08%                                                                                          
+    OPT   Est. Speedup: 44.55%                                                                                          
           This kernel has uncoalesced shared accesses resulting in a total of 786432 excessive wavefronts (46% of the   
           total 1720320 wavefronts). Check the L1 Wavefronts Shared Excessive table for the primary source locations.   
           The CUDA Best Practices Guide                                                                                 

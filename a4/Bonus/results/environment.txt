@@ -1,4 +1,4 @@
-date: Fri Dec 18 08:40:13 UTC 2026
+date: Fri Dec 18 15:35:47 UTC 2026
 name, compute_cap, driver_version, memory.total [MiB]
 Tesla T4, 7.5, 580.82.07, 15360 MiB
 GPU: Tesla T4 (compute capability 7.5, 40 SMs, 14.6 GiB)

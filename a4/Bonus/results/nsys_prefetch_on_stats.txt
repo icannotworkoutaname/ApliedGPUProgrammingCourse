@@ -2,68 +2,69 @@ The X dimension of the grid is 1048576
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 208809 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5526 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 13045 microseconds 
-Timing - Initializing memory on the host. 		Elasped 3878 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5186 microseconds 
+Timing - Allocating device memory. 		Elasped 209103 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 5817 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 13634 microseconds 
+Timing - Initializing memory on the host. 		Elasped 4104 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 5108 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 6.0720 ms, mean SpMV (excluding first): 0.3858 ms, SpMV total: 44.2703 ms, loop: 74.3744 ms
-SpMV FLOP per call: 6291444, performance: 16.3058 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,1,44.270264,6.072000,74.374367,16.305792,3.294557e+02
+First SpMV: 6.5840 ms, mean SpMV (excluding first): 0.4008 ms, SpMV total: 46.2676 ms, loop: 77.5494 ms
+SpMV FLOP per call: 6291444, performance: 15.6955 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,1,46.267578,6.583968,77.549438,15.695472,9.999896e-01,3.294557e+02
 Collecting data...
-Generating '/tmp/nsys-report-1c1a.qdstrm'
+Generating '/tmp/nsys-report-414c.qdstrm'
 [1/9] [0%                          ] nsys_prefetch_on.nsys-rep[1/9] [0%                          ] nsys_prefetch_on.nsys-rep[1/9] [=====================86%    ] nsys_prefetch_on.nsys-rep[1/9] [========================100%] nsys_prefetch_on.nsys-rep[1/9] [========================100%] nsys_prefetch_on.nsys-rep
 [2/9] [0%                          ] nsys_prefetch_on.sqlite[2/9] [1%                          ] nsys_prefetch_on.sqlite[2/9] [2%                          ] nsys_prefetch_on.sqlite[2/9] [3%                          ] nsys_prefetch_on.sqlite[2/9] [4%                          ] nsys_prefetch_on.sqlite[2/9] [5%                          ] nsys_prefetch_on.sqlite[2/9] [6%                          ] nsys_prefetch_on.sqlite[2/9] [7%                          ] nsys_prefetch_on.sqlite[2/9] [8%                          ] nsys_prefetch_on.sqlite[2/9] [9%                          ] nsys_prefetch_on.sqlite[2/9] [10%                         ] nsys_prefetch_on.sqlite[2/9] [11%                         ] nsys_prefetch_on.sqlite[2/9] [12%                         ] nsys_prefetch_on.sqlite[2/9] [13%                         ] nsys_prefetch_on.sqlite[2/9] [14%                         ] nsys_prefetch_on.sqlite[2/9] [=15%                        ] nsys_prefetch_on.sqlite[2/9] [=16%                        ] nsys_prefetch_on.sqlite[2/9] [=17%                        ] nsys_prefetch_on.sqlite[2/9] [==18%                       ] nsys_prefetch_on.sqlite[2/9] [==19%                       ] nsys_prefetch_on.sqlite[2/9] [==20%                       ] nsys_prefetch_on.sqlite[2/9] [==21%                       ] nsys_prefetch_on.sqlite[2/9] [===22%                      ] nsys_prefetch_on.sqlite[2/9] [===23%                      ] nsys_prefetch_on.sqlite[2/9] [===24%                      ] nsys_prefetch_on.sqlite[2/9] [====25%                     ] nsys_prefetch_on.sqlite[2/9] [====26%                     ] nsys_prefetch_on.sqlite[2/9] [====27%                     ] nsys_prefetch_on.sqlite[2/9] [====28%                     ] nsys_prefetch_on.sqlite[2/9] [=====29%                    ] nsys_prefetch_on.sqlite[2/9] [=====30%                    ] nsys_prefetch_on.sqlite[2/9] [=====31%                    ] nsys_prefetch_on.sqlite[2/9] [=====32%                    ] nsys_prefetch_on.sqlite[2/9] [======33%                   ] nsys_prefetch_on.sqlite[2/9] [======34%                   ] nsys_prefetch_on.sqlite[2/9] [======35%                   ] nsys_prefetch_on.sqlite[2/9] [=======36%                  ] nsys_prefetch_on.sqlite[2/9] [=======37%                  ] nsys_prefetch_on.sqlite[2/9] [=======38%                  ] nsys_prefetch_on.sqlite[2/9] [=======39%                  ] nsys_prefetch_on.sqlite[2/9] [========40%                 ] nsys_prefetch_on.sqlite[2/9] [========41%                 ] nsys_prefetch_on.sqlite[2/9] [========42%                 ] nsys_prefetch_on.sqlite[2/9] [=========43%                ] nsys_prefetch_on.sqlite[2/9] [=========44%                ] nsys_prefetch_on.sqlite[2/9] [=========45%                ] nsys_prefetch_on.sqlite[2/9] [=========46%                ] nsys_prefetch_on.sqlite[2/9] [==========47%               ] nsys_prefetch_on.sqlite[2/9] [==========48%               ] nsys_prefetch_on.sqlite[2/9] [==========49%               ] nsys_prefetch_on.sqlite[2/9] [===========50%              ] nsys_prefetch_on.sqlite[2/9] [===========51%              ] nsys_prefetch_on.sqlite[2/9] [===========52%              ] nsys_prefetch_on.sqlite[2/9] [===========53%              ] nsys_prefetch_on.sqlite[2/9] [============54%             ] nsys_prefetch_on.sqlite[2/9] [============55%             ] nsys_prefetch_on.sqlite[2/9] [============56%             ] nsys_prefetch_on.sqlite[2/9] [============57%             ] nsys_prefetch_on.sqlite[2/9] [=============58%            ] nsys_prefetch_on.sqlite[2/9] [=============59%            ] nsys_prefetch_on.sqlite[2/9] [=============60%            ] nsys_prefetch_on.sqlite[2/9] [==============61%           ] nsys_prefetch_on.sqlite[2/9] [==============62%           ] nsys_prefetch_on.sqlite[2/9] [==============63%           ] nsys_prefetch_on.sqlite[2/9] [==============64%           ] nsys_prefetch_on.sqlite[2/9] [===============65%          ] nsys_prefetch_on.sqlite[2/9] [===============66%          ] nsys_prefetch_on.sqlite[2/9] [===============67%          ] nsys_prefetch_on.sqlite[2/9] [================68%         ] nsys_prefetch_on.sqlite[2/9] [================69%         ] nsys_prefetch_on.sqlite[2/9] [================70%         ] nsys_prefetch_on.sqlite[2/9] [================71%         ] nsys_prefetch_on.sqlite[2/9] [=================72%        ] nsys_prefetch_on.sqlite[2/9] [=================73%        ] nsys_prefetch_on.sqlite[2/9] [=================74%        ] nsys_prefetch_on.sqlite[2/9] [==================75%       ] nsys_prefetch_on.sqlite[2/9] [==================76%       ] nsys_prefetch_on.sqlite[2/9] [==================77%       ] nsys_prefetch_on.sqlite[2/9] [==================78%       ] nsys_prefetch_on.sqlite[2/9] [===================79%      ] nsys_prefetch_on.sqlite[2/9] [===================80%      ] nsys_prefetch_on.sqlite[2/9] [===================81%      ] nsys_prefetch_on.sqlite[2/9] [===================82%      ] nsys_prefetch_on.sqlite[2/9] [====================83%     ] nsys_prefetch_on.sqlite[2/9] [====================84%     ] nsys_prefetch_on.sqlite[2/9] [====================85%     ] nsys_prefetch_on.sqlite[2/9] [=====================86%    ] nsys_prefetch_on.sqlite[2/9] [=====================87%    ] nsys_prefetch_on.sqlite[2/9] [=====================88%    ] nsys_prefetch_on.sqlite[2/9] [=====================89%    ] nsys_prefetch_on.sqlite[2/9] [======================90%   ] nsys_prefetch_on.sqlite[2/9] [======================91%   ] nsys_prefetch_on.sqlite[2/9] [======================92%   ] nsys_prefetch_on.sqlite[2/9] [=======================93%  ] nsys_prefetch_on.sqlite[2/9] [=======================94%  ] nsys_prefetch_on.sqlite[2/9] [=======================95%  ] nsys_prefetch_on.sqlite[2/9] [=======================96%  ] nsys_prefetch_on.sqlite[2/9] [========================97% ] nsys_prefetch_on.sqlite[2/9] [========================98% ] nsys_prefetch_on.sqlite[2/9] [========================99% ] nsys_prefetch_on.sqlite[2/9] [========================100%] nsys_prefetch_on.sqlite[2/9] [========================100%] nsys_prefetch_on.sqlite
 [3/9] Executing 'cuda_api_sum' stats report
 
  Time (%)  Total Time (ns)  Num Calls   Avg (ns)   Med (ns)  Min (ns)  Max (ns)   StdDev (ns)                   Name                  
  --------  ---------------  ---------  ----------  --------  --------  ---------  -----------  ---------------------------------------
-     71.4        208803324          5  41760664.8   29990.0     14089  208702295   93323209.1  cudaMallocManaged                      
-     20.5         60004488        102    588279.3  599540.0    135264     621832      71004.9  cudaMemcpyAsync                        
-      2.3          6727072          6   1121178.7  149560.5      4230    5503560    2175470.5  cudaMemPrefetchAsync_v12020            
-      1.5          4470832          3   1490277.3  358507.0     98567    4013758    2189259.7  cuLibraryLoadData                      
-      1.4          4231526        506      8362.7    4262.5      3249    1515342      67810.3  cudaLaunchKernel                       
-      1.4          3969853          6    661642.2    3973.5      1076    3946622    1609311.1  cudaDeviceSynchronize                  
-      0.7          2090819         11    190074.5  121216.0      3508     882064     261890.5  cudaFree                               
-      0.2           645206        100      6452.1    5983.5      4745      15934       1785.5  cudaMemsetAsync                        
-      0.2           609327        304      2004.4    1831.0       920      24520       1866.6  cudaEventRecord                        
-      0.1           298565       1320       226.2     162.0        92      11939        400.7  cuGetProcAddress_v2                    
-      0.1           249164        103      2419.1    1963.0      1699      41777       3931.3  cudaStreamSynchronize                  
-      0.1           170497          4     42624.3   34762.0      3827      97146      44950.9  cudaMalloc                             
-      0.0            78625        510       154.2     118.5       108       1411        102.6  cuStreamGetCaptureInfo_v2              
-      0.0            57505        506       113.6     103.0        84        487         33.5  cuKernelGetName                        
-      0.0            16626         18       923.7     427.5       400       8821       1973.4  cudaEventCreateWithFlags               
-      0.0            13968         22       634.9     368.0       295       5715       1136.8  cudaEventDestroy                       
-      0.0             8734          4      2183.5    2087.5       671       3888       1715.8  cuLibraryGetKernel                     
-      0.0             6919          4      1729.8     572.5       542       5232       2334.9  cudaEventCreate                        
-      0.0             6199          5      1239.8    1046.0       659       2346        686.4  cuInit                                 
-      0.0             5733          1      5733.0    5733.0      5733       5733          0.0  cudaEventSynchronize                   
-      0.0             5103          1      5103.0    5103.0      5103       5103          0.0  cudaEventQuery                         
-      0.0             3574          3      1191.3     651.0       519       2404       1052.3  cudaGetDriverEntryPointByVersion_v12050
-      0.0             1503          4       375.8     182.5       110       1028        438.7  cuModuleGetLoadingMode                 
-      0.0              251          1       251.0     251.0       251        251          0.0  cudaGetDeviceProperties_v12000         
+     70.4        209098669          5  41819733.8   31542.0     12825  209000836   93457078.0  cudaMallocManaged                      
+     21.1         62621328        103    607974.1  624324.0    141745     657603      82787.6  cudaMemcpyAsync                        
+      3.2          9396988          6   1566164.7  460399.0      9056    5798380    2240920.1  cudaMemPrefetchAsync_v12020            
+      1.7          4994792          3   1664930.7  444419.0    113381    4436992    2406374.8  cuLibraryLoadData                      
+      1.5          4366381        508      8595.2    4286.5      3339    1579132      70334.3  cudaLaunchKernel                       
+      0.9          2753712         11    250337.5  114979.0      3776     914399     326696.9  cudaFree                               
+      0.5          1516087          6    252681.2    4068.0      1029    1491040     606690.7  cudaDeviceSynchronize                  
+      0.2           656418        100      6564.2    6150.5      4607      14850       1879.6  cudaMemsetAsync                        
+      0.2           588608        305      1929.9    1862.0       994      11158        817.1  cudaEventRecord                        
+      0.1           284515        104      2735.7    2095.5      1760      45686       4334.7  cudaStreamSynchronize                  
+      0.1           274760       1320       208.2     154.0        94      14521        485.7  cuGetProcAddress_v2                    
+      0.1           177657          4     44414.3   37235.5      4350      98836      46296.2  cudaMalloc                             
+      0.0            79076        515       153.5     121.0       105        946         72.9  cuStreamGetCaptureInfo_v2              
+      0.0            62369        508       122.8     114.0        85        423         36.5  cuKernelGetName                        
+      0.0            17496         18       972.0     433.0       420       9396       2105.4  cudaEventCreateWithFlags               
+      0.0            13560         22       616.4     356.0       320       5504       1095.5  cudaEventDestroy                       
+      0.0             9655          4      2413.8    2036.0       637       4946       2110.7  cuLibraryGetKernel                     
+      0.0             6384          4      1596.0    1570.0       506       2738       1241.5  cudaEventCreate                        
+      0.0             6190          5      1238.0     984.0       835       2136        551.4  cuInit                                 
+      0.0             5708          1      5708.0    5708.0      5708       5708          0.0  cudaEventSynchronize                   
+      0.0             5077          1      5077.0    5077.0      5077       5077          0.0  cudaEventQuery                         
+      0.0             2696          3       898.7     598.0       504       1594        604.0  cudaGetDriverEntryPointByVersion_v12050
+      0.0             1540          4       385.0     185.5        98       1071        461.4  cuModuleGetLoadingMode                 
+      0.0              525          1       525.0     525.0       525        525          0.0  cudaGetDeviceProperties_v12000         
 
 [4/9] Executing 'cuda_gpu_kern_sum' stats report
 
  Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
  --------  ---------------  ---------  --------  --------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
-     54.5         31947444        100  319474.4  319783.0    314968    323863       1745.7  void cusparsSKIPPED: /content/Bonus/results/nsys_prefetch_on.sqlite does not contain CUDA Unified Memory GPU page faults data.
+     54.3         33311137        100  333111.4  333086.0    330398    335677       1078.4  void cusparsSKIPPED: /content/Bonus/results/nsys_prefetch_on.sqlite does not contain CUDA Unified Memory GPU page faults data.
 SKIPPED: /content/Bonus/results/nsys_prefetch_on.sqlite does not contain CUDA Unified Memory GPU page faults data.
 e::csrmv_v3_kernel<std::integral_constant<bool, (bool)0>, int, int, double, double, dou…
-     24.9         14593495        204   71536.7   64174.5     32735    161500      39594.9  void nrm2_kernel<double, double, double, (int)0, (int)0, (int)128>(cublasNrm2Params<int, T1, T2>)   
-     16.9          9898828        101   98008.2   97982.0     97725     98685        151.8  void axpy_kernel_val<double, double>(cublasAxpyParamsVal<T1, T1, T2>)                               
-      3.7          2163271        100   21632.7   21631.5     21439     22143        109.3  void cusparse::<unnamed>::csr_partition_kernel<int, int>(const T1 *, T2, T1, T1, T2, T2 *, T2)      
-      0.1            39551          1   39551.0   39551.0     39551     39551          0.0  void cub::CUB_300001_SM_750::detail::for_each::static_kernel<cub::CUB_300001_SM_750::detail::for_ea…
+     25.8         15805924        206   76727.8   68095.5     35904    177375      41958.1  void nrm2_kernel<double, double, double, (int)0, (int)0, (int)128>(cublasNrm2Params<int, T1, T2>)   
+     16.2          9939925        101   98415.1   98432.0     93632     98879        502.8  void axpy_kernel_val<double, double>(cublasAxpyParamsVal<T1, T1, T2>)                               
+      3.6          2230641        100   22306.4   22304.0     22048     22784        125.5  void cusparse::<unnamed>::csr_partition_kernel<int, int>(const T1 *, T2, T1, T1, T2, T2 *, T2)      
+      0.1            43423          1   43423.0   43423.0     43423     43423          0.0  void cub::CUB_300001_SM_750::detail::for_each::static_kernel<cub::CUB_300001_SM_750::detail::for_ea…
 
 [5/9] Executing 'cuda_gpu_mem_time_sum' stats report
 
  Time (%)  Total Time (ns)  Count  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)               Operation              
  --------  ---------------  -----  --------  --------  --------  --------  -----------  ------------------------------------
-     56.0          4196715     25  167868.6  174075.0      3296    187643      34392.4  [CUDA memcpy Unified Host-to-Device]
-     41.8          3132524    100   31325.2   31311.0     30751     31999        284.2  [CUDA memset]                       
-      2.3           171483    102    1681.2    1664.0      1663      2143         64.2  [CUDA memcpy Device-to-Host]        
+     55.5          4178911     25  167156.4  173854.0      3488    175519      34100.2  [CUDA memcpy Unified Host-to-Device]
+     42.2          3175715    100   31757.2   31743.5     31232     33024        269.9  [CUDA memset]                       
+      2.2           168736    103    1638.2    1632.0      1600      2080         70.7  [CUDA memcpy Device-to-Host]        
 
 [6/9] Executing 'cuda_gpu_mem_size_sum' stats report
 
@@ -71,7 +72,7 @@ e::csrmv_v3_kernel<std::integral_constant<bool, (bool)0>, int, int, double, doub
  ----------  -----  --------  --------  --------  --------  -----------  ------------------------------------
     838.861    100     8.389     8.389     8.389     8.389        0.000  [CUDA memset]                       
      50.336     25     2.013     2.097     0.004     2.097        0.419  [CUDA memcpy Unified Host-to-Device]
-      0.001    102     0.000     0.000     0.000     0.000        0.000  [CUDA memcpy Device-to-Host]        
+      0.001    103     0.000     0.000     0.000     0.000        0.000  [CUDA memcpy Device-to-Host]        
 
 [7/9] Executing 'um_sum' stats report
 [8/9] Executing 'um_total_sum' stats report
@@ -79,12 +80,12 @@ e::csrmv_v3_kernel<std::integral_constant<bool, (bool)0>, int, int, double, doub
 
  CPU Page Faults  CPU Instruction Address  Source File  Source Line
  ---------------  -----------------------  -----------  -----------
-              24  0x5807b59eab9c                                  0
-              24  0x7aad8250873a                                  0
-              12  0x5807b59eab74                                  0
-              11  0x5807b59eabc2                                  0
-               1  0x5807b59eaa04                                  0
-               1  0x5807b59eaccc                                  0
+              24  0x5bc529cafc0c                                  0
+              24  0x7dc75970873a                                  0
+              12  0x5bc529cafbe4                                  0
+              11  0x5bc529cafc32                                  0
+               1  0x5bc529cafa74                                  0
+               1  0x5bc529cafd3c                                  0
 
 Generated:
 	/content/Bonus/results/nsys_prefetch_on.nsys-rep

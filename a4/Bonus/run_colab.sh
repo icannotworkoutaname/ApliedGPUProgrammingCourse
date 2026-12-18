@@ -55,7 +55,7 @@ echo '=== build (sm_75 / T4) ==='
 nvcc -O3 -lineinfo -arch=sm_75 heat.cu -o heat -lcublas -lcusparse
 echo 'build OK'
 
-CSV_HEADER='run,dimX,nsteps,iters,prefetch,spmv_ms_total,first_spmv_ms,loop_ms,gflops,rel_error'
+CSV_HEADER='run,dimX,nsteps,iters,prefetch,spmv_ms_total,first_spmv_ms,loop_ms,gflops,rel_error,rel_error_tmpl'
 
 # Run ./heat, append the full output to results/run_log.txt, append a CSV row
 # with the RESULT line prefixed by the run label, and echo the RESULT line.
@@ -116,7 +116,8 @@ def mean_csv(src, dst, keys):
     for r in rows:
         groups[tuple(r[k] for k in keys)].append(r)
     out_fields = keys + ['runs', 'iters', 'spmv_ms_total', 'first_spmv_ms',
-                         'loop_ms', 'mean_spmv_ms', 'gflops', 'rel_error']
+                         'loop_ms', 'mean_spmv_ms', 'gflops', 'rel_error',
+                         'rel_error_tmpl']
     with open(dst, 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(out_fields)
@@ -136,7 +137,8 @@ def mean_csv(src, dst, keys):
                       else float(r['first_spmv_ms']) for r in rs]
             row = list(k) + [n, f'{iters:.3f}', f'{total:.6f}', f'{first:.6f}',
                              f'{loop:.6f}', f'{mean(steady):.6f}',
-                             f'{mean(col("gflops")):.6f}', f'{mean(col("rel_error")):.6e}']
+                             f'{mean(col("gflops")):.6f}', f'{mean(col("rel_error")):.6e}',
+                             f'{mean(col("rel_error_tmpl")):.6e}']
             w.writerow(row)
 
 mean_csv('results/bonus1_gflops.csv', 'results/bonus1_mean.csv', ['dimX'])
@@ -266,7 +268,7 @@ def parse_um(path):
     m = re.search(r'^RESULT,(.+)$', text, re.M)
     if m:
         cols = ['dimX', 'nsteps', 'iters', 'prefetch', 'spmv_ms_total',
-                'first_spmv_ms', 'loop_ms', 'gflops', 'rel_error']
+                'first_spmv_ms', 'loop_ms', 'gflops', 'rel_error', 'rel_error_tmpl']
         for k, v in zip(cols, m.group(1).split(',')):
             res[k] = v
     # Find the um_total_sum table and read its single data row using the
@@ -317,7 +319,8 @@ keys = ['prefetch',
         'Total CPU Page Faults', 'Total GPU PageFaults',
         'Total HtoD Migration Size (MB)', 'Total DtoH Migration Size (MB)',
         'Unified HtoD memcpy count', 'Unified HtoD memcpy MB',
-        'iters', 'spmv_ms_total', 'first_spmv_ms', 'loop_ms', 'gflops', 'rel_error']
+        'iters', 'spmv_ms_total', 'first_spmv_ms', 'loop_ms', 'gflops', 'rel_error',
+        'rel_error_tmpl']
 with open('results/nsys_summary.csv', 'w', newline='') as f:
     w = csv.writer(f)
     w.writerow(keys)

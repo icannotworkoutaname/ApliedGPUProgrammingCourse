@@ -2,633 +2,680 @@ The X dimension of the grid is 1024
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 178701 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 436 microseconds 
+Timing - Allocating device memory. 		Elasped 172531 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 1064 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 23 microseconds 
+Timing - Initializing memory on the host. 		Elasped 1 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 600 microseconds 
+Iterations performed: 1000 (requested 1000)
+First SpMV: 19.8504 ms, mean SpMV (excluding first): 0.0257 ms, SpMV total: 45.5455 ms, loop: 296.3839 ms
+SpMV FLOP per call: 6132, performance: 0.2384 GFLOP/s
+The relative error of the approximation is 9.670242e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 5.829536e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,1000,1000,1,45.545536,19.850368,296.383911,0.238405,9.670242e-01,5.829536e+00
+The X dimension of the grid is 1024 
+The number of time steps to perform is 1000 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 127737 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 399 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 21 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 587 microseconds 
+Iterations performed: 1000 (requested 1000)
+First SpMV: 4.9085 ms, mean SpMV (excluding first): 0.0169 ms, SpMV total: 21.8263 ms, loop: 151.5279 ms
+SpMV FLOP per call: 6132, performance: 0.3621 GFLOP/s
+The relative error of the approximation is 9.670242e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 5.829536e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,1000,1000,1,21.826273,4.908480,151.527939,0.362096,9.670242e-01,5.829536e+00
+The X dimension of the grid is 1024 
+The number of time steps to perform is 1000 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 117585 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 458 microseconds 
 Timing - Initializing the sparse matrix on the host. 		Elasped 20 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 555 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 498 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.8455 ms, mean SpMV (excluding first): 0.0258 ms, SpMV total: 30.5798 ms, loop: 274.4808 ms
-SpMV FLOP per call: 6132, performance: 0.2380 GFLOP/s
-The relative error of the approximation is 5.829536e+00
-RESULT,1024,1000,1000,1,30.579758,4.845504,274.480774,0.238043,5.829536e+00
-The X dimension of the grid is 1024 
-The number of time steps to perform is 1000 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 119497 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 375 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 85 microseconds 
-Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 527 microseconds 
-Iterations performed: 1000 (requested 1000)
-First SpMV: 4.8435 ms, mean SpMV (excluding first): 0.0164 ms, SpMV total: 21.2458 ms, loop: 146.7264 ms
-SpMV FLOP per call: 6132, performance: 0.3735 GFLOP/s
-The relative error of the approximation is 5.829536e+00
-RESULT,1024,1000,1000,1,21.245838,4.843520,146.726395,0.373476,5.829536e+00
-The X dimension of the grid is 1024 
-The number of time steps to perform is 1000 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 125817 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 424 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 19 microseconds 
-Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 556 microseconds 
-Iterations performed: 1000 (requested 1000)
-First SpMV: 5.0099 ms, mean SpMV (excluding first): 0.0202 ms, SpMV total: 25.2139 ms, loop: 153.2246 ms
-SpMV FLOP per call: 6132, performance: 0.3032 GFLOP/s
-The relative error of the approximation is 5.829536e+00
-RESULT,1024,1000,1000,1,25.213924,5.009920,153.224579,0.303201,5.829536e+00
+First SpMV: 5.0681 ms, mean SpMV (excluding first): 0.0166 ms, SpMV total: 21.6476 ms, loop: 143.6083 ms
+SpMV FLOP per call: 6132, performance: 0.3695 GFLOP/s
+The relative error of the approximation is 9.670242e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 5.829536e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,1000,1000,1,21.647608,5.068128,143.608322,0.369485,9.670242e-01,5.829536e+00
 The X dimension of the grid is 2048 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 128258 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 406 microseconds 
+Timing - Allocating device memory. 		Elasped 114435 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 397 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 66 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 562 microseconds 
+Iterations performed: 1000 (requested 1000)
+First SpMV: 5.1562 ms, mean SpMV (excluding first): 0.0171 ms, SpMV total: 22.2237 ms, loop: 145.0890 ms
+SpMV FLOP per call: 12276, performance: 0.7185 GFLOP/s
+The relative error of the approximation is 9.836348e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.385765e+00 (||temp - exact|| / ||temp||)
+RESULT,2048,1000,1000,1,22.223698,5.156160,145.088989,0.718541,9.836348e-01,8.385765e+00
+The X dimension of the grid is 2048 
+The number of time steps to perform is 1000 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 122709 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 436 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 27 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 567 microseconds 
+Iterations performed: 1000 (requested 1000)
+First SpMV: 5.4860 ms, mean SpMV (excluding first): 0.0166 ms, SpMV total: 22.0879 ms, loop: 143.7079 ms
+SpMV FLOP per call: 12276, performance: 0.7387 GFLOP/s
+The relative error of the approximation is 9.836348e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.385765e+00 (||temp - exact|| / ||temp||)
+RESULT,2048,1000,1000,1,22.087934,5.485952,143.707901,0.738690,9.836348e-01,8.385765e+00
+The X dimension of the grid is 2048 
+The number of time steps to perform is 1000 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 116746 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 481 microseconds 
 Timing - Initializing the sparse matrix on the host. 		Elasped 32 microseconds 
 Timing - Initializing memory on the host. 		Elasped 2 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 421 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 595 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 8.7965 ms, mean SpMV (excluding first): 0.0196 ms, SpMV total: 28.3468 ms, loop: 153.1397 ms
-SpMV FLOP per call: 12276, performance: 0.6273 GFLOP/s
-The relative error of the approximation is 8.385765e+00
-RESULT,2048,1000,1000,1,28.346827,8.796544,153.139679,0.627291,8.385765e+00
-The X dimension of the grid is 2048 
-The number of time steps to perform is 1000 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 132010 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 452 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 34 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 419 microseconds 
-Iterations performed: 1000 (requested 1000)
-First SpMV: 6.8526 ms, mean SpMV (excluding first): 0.0193 ms, SpMV total: 26.1070 ms, loop: 151.1924 ms
-SpMV FLOP per call: 12276, performance: 0.6369 GFLOP/s
-The relative error of the approximation is 8.385765e+00
-RESULT,2048,1000,1000,1,26.106951,6.852608,151.192413,0.636933,8.385765e+00
-The X dimension of the grid is 2048 
-The number of time steps to perform is 1000 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 134047 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 447 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 35 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 507 microseconds 
-Iterations performed: 1000 (requested 1000)
-First SpMV: 6.7524 ms, mean SpMV (excluding first): 0.0248 ms, SpMV total: 31.5555 ms, loop: 158.1013 ms
-SpMV FLOP per call: 12276, performance: 0.4944 GFLOP/s
-The relative error of the approximation is 8.385765e+00
-RESULT,2048,1000,1000,1,31.555523,6.752384,158.101273,0.494442,8.385765e+00
+First SpMV: 5.6231 ms, mean SpMV (excluding first): 0.0173 ms, SpMV total: 22.8602 ms, loop: 145.1860 ms
+SpMV FLOP per call: 12276, performance: 0.7115 GFLOP/s
+The relative error of the approximation is 9.836348e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.385765e+00 (||temp - exact|| / ||temp||)
+RESULT,2048,1000,1000,1,22.860205,5.623104,145.185959,0.711473,9.836348e-01,8.385765e+00
 The X dimension of the grid is 4096 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 136291 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 498 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 55 microseconds 
+Timing - Allocating device memory. 		Elasped 120742 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 460 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 52 microseconds 
 Timing - Initializing memory on the host. 		Elasped 4 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 487 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 633 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 6.3284 ms, mean SpMV (excluding first): 0.0211 ms, SpMV total: 27.4428 ms, loop: 152.4902 ms
-SpMV FLOP per call: 24564, performance: 1.1622 GFLOP/s
-The relative error of the approximation is 1.195824e+01
-RESULT,4096,1000,1000,1,27.442842,6.328384,152.490204,1.162210,1.195824e+01
+First SpMV: 5.7416 ms, mean SpMV (excluding first): 0.0171 ms, SpMV total: 22.8528 ms, loop: 144.8092 ms
+SpMV FLOP per call: 24564, performance: 1.4341 GFLOP/s
+The relative error of the approximation is 9.918473e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.195824e+01 (||temp - exact|| / ||temp||)
+RESULT,4096,1000,1000,1,22.852800,5.741568,144.809250,1.434113,9.918473e-01,1.195824e+01
 The X dimension of the grid is 4096 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 122221 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 465 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 42 microseconds 
+Timing - Allocating device memory. 		Elasped 125761 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 438 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 48 microseconds 
 Timing - Initializing memory on the host. 		Elasped 4 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 582 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 640 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.8622 ms, mean SpMV (excluding first): 0.0157 ms, SpMV total: 20.5723 ms, loop: 141.0970 ms
-SpMV FLOP per call: 24564, performance: 1.5620 GFLOP/s
-The relative error of the approximation is 1.195824e+01
-RESULT,4096,1000,1000,1,20.572321,4.862176,141.097031,1.562012,1.195824e+01
+First SpMV: 5.4824 ms, mean SpMV (excluding first): 0.0170 ms, SpMV total: 22.4640 ms, loop: 144.3548 ms
+SpMV FLOP per call: 24564, performance: 1.4451 GFLOP/s
+The relative error of the approximation is 9.918473e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.195824e+01 (||temp - exact|| / ||temp||)
+RESULT,4096,1000,1000,1,22.463985,5.482368,144.354843,1.445059,9.918473e-01,1.195824e+01
 The X dimension of the grid is 4096 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116409 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 390 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 41 microseconds 
-Timing - Initializing memory on the host. 		Elasped 3 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 607 microseconds 
+Timing - Allocating device memory. 		Elasped 117267 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 463 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 47 microseconds 
+Timing - Initializing memory on the host. 		Elasped 4 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 633 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.7636 ms, mean SpMV (excluding first): 0.0158 ms, SpMV total: 20.5428 ms, loop: 141.1964 ms
-SpMV FLOP per call: 24564, performance: 1.5552 GFLOP/s
-The relative error of the approximation is 1.195824e+01
-RESULT,4096,1000,1000,1,20.542810,4.763616,141.196350,1.555177,1.195824e+01
+First SpMV: 5.7714 ms, mean SpMV (excluding first): 0.0164 ms, SpMV total: 22.1128 ms, loop: 142.8970 ms
+SpMV FLOP per call: 24564, performance: 1.5017 GFLOP/s
+The relative error of the approximation is 9.918473e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.195824e+01 (||temp - exact|| / ||temp||)
+RESULT,4096,1000,1000,1,22.112841,5.771424,142.896988,1.501671,9.918473e-01,1.195824e+01
 The X dimension of the grid is 8192 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 117093 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 509 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 78 microseconds 
-Timing - Initializing memory on the host. 		Elasped 7 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 649 microseconds 
+Timing - Allocating device memory. 		Elasped 124439 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 527 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 99 microseconds 
+Timing - Initializing memory on the host. 		Elasped 8 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 1421 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.8880 ms, mean SpMV (excluding first): 0.0164 ms, SpMV total: 22.2485 ms, loop: 143.1599 ms
-SpMV FLOP per call: 49140, performance: 3.0006 GFLOP/s
-The relative error of the approximation is 1.698111e+01
-RESULT,8192,1000,1000,1,22.248466,5.888000,143.159866,3.000578,1.698111e+01
+First SpMV: 5.4847 ms, mean SpMV (excluding first): 0.0177 ms, SpMV total: 23.1457 ms, loop: 145.0063 ms
+SpMV FLOP per call: 49140, performance: 2.7796 GFLOP/s
+The relative error of the approximation is 9.959310e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.698111e+01 (||temp - exact|| / ||temp||)
+RESULT,8192,1000,1000,1,23.145662,5.484704,145.006271,2.779626,9.959310e-01,1.698111e+01
 The X dimension of the grid is 8192 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 117511 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 474 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 75 microseconds 
-Timing - Initializing memory on the host. 		Elasped 24 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 577 microseconds 
+Timing - Allocating device memory. 		Elasped 117834 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 401 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 83 microseconds 
+Timing - Initializing memory on the host. 		Elasped 8 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 639 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.2828 ms, mean SpMV (excluding first): 0.0163 ms, SpMV total: 21.5540 ms, loop: 142.5456 ms
-SpMV FLOP per call: 49140, performance: 3.0170 GFLOP/s
-The relative error of the approximation is 1.698111e+01
-RESULT,8192,1000,1000,1,21.554018,5.282848,142.545639,3.017046,1.698111e+01
+First SpMV: 5.1139 ms, mean SpMV (excluding first): 0.0168 ms, SpMV total: 21.9200 ms, loop: 142.9313 ms
+SpMV FLOP per call: 49140, performance: 2.9210 GFLOP/s
+The relative error of the approximation is 9.959310e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.698111e+01 (||temp - exact|| / ||temp||)
+RESULT,8192,1000,1000,1,21.920036,5.113920,142.931335,2.921012,9.959310e-01,1.698111e+01
 The X dimension of the grid is 8192 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116918 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 392 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 74 microseconds 
-Timing - Initializing memory on the host. 		Elasped 7 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 596 microseconds 
+Timing - Allocating device memory. 		Elasped 116908 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 413 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 80 microseconds 
+Timing - Initializing memory on the host. 		Elasped 8 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 637 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.8269 ms, mean SpMV (excluding first): 0.0169 ms, SpMV total: 21.6668 ms, loop: 143.3055 ms
-SpMV FLOP per call: 49140, performance: 2.9151 GFLOP/s
-The relative error of the approximation is 1.698111e+01
-RESULT,8192,1000,1000,1,21.666845,4.826880,143.305542,2.915140,1.698111e+01
+First SpMV: 5.2446 ms, mean SpMV (excluding first): 0.0191 ms, SpMV total: 24.3514 ms, loop: 148.9491 ms
+SpMV FLOP per call: 49140, performance: 2.5693 GFLOP/s
+The relative error of the approximation is 9.959310e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.698111e+01 (||temp - exact|| / ||temp||)
+RESULT,8192,1000,1000,1,24.351353,5.244576,148.949127,2.569290,9.959310e-01,1.698111e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 126065 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 447 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 832 microseconds 
-Timing - Initializing memory on the host. 		Elasped 131 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 985 microseconds 
+Timing - Allocating device memory. 		Elasped 138577 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 579 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1047 microseconds 
+Timing - Initializing memory on the host. 		Elasped 179 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 834 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 6.7828 ms, mean SpMV (excluding first): 0.0269 ms, SpMV total: 33.6095 ms, loop: 156.3550 ms
-SpMV FLOP per call: 393204, performance: 14.6426 GFLOP/s
-The relative error of the approximation is 4.820149e+01
-RESULT,65536,1000,1000,1,33.609489,6.782848,156.354980,14.642564,4.820149e+01
+First SpMV: 8.9079 ms, mean SpMV (excluding first): 0.0303 ms, SpMV total: 39.2093 ms, loop: 166.2276 ms
+SpMV FLOP per call: 393204, performance: 12.9635 GFLOP/s
+The relative error of the approximation is 9.994922e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 4.820149e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,1000,1000,1,39.209320,8.907936,166.227585,12.963461,9.994922e-01,4.820149e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115632 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 451 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 832 microseconds 
-Timing - Initializing memory on the host. 		Elasped 121 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 1002 microseconds 
+Timing - Allocating device memory. 		Elasped 151046 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 708 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1763 microseconds 
+Timing - Initializing memory on the host. 		Elasped 668 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 2963 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.9206 ms, mean SpMV (excluding first): 0.0285 ms, SpMV total: 33.3751 ms, loop: 156.6317 ms
-SpMV FLOP per call: 393204, performance: 13.8049 GFLOP/s
-The relative error of the approximation is 4.820149e+01
-RESULT,65536,1000,1000,1,33.375080,4.920608,156.631683,13.804888,4.820149e+01
+First SpMV: 8.8872 ms, mean SpMV (excluding first): 0.0335 ms, SpMV total: 42.3263 ms, loop: 183.6166 ms
+SpMV FLOP per call: 393204, performance: 11.7471 GFLOP/s
+The relative error of the approximation is 9.994922e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 4.820149e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,1000,1000,1,42.326290,8.887232,183.616608,11.747066,9.994922e-01,4.820149e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 121765 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 448 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 908 microseconds 
-Timing - Initializing memory on the host. 		Elasped 129 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 988 microseconds 
+Timing - Allocating device memory. 		Elasped 132007 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 593 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1066 microseconds 
+Timing - Initializing memory on the host. 		Elasped 211 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 992 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 4.7127 ms, mean SpMV (excluding first): 0.0284 ms, SpMV total: 33.0868 ms, loop: 155.4906 ms
-SpMV FLOP per call: 393204, performance: 13.8440 GFLOP/s
-The relative error of the approximation is 4.820149e+01
-RESULT,65536,1000,1000,1,33.086819,4.712736,155.490631,13.844000,4.820149e+01
+First SpMV: 7.0835 ms, mean SpMV (excluding first): 0.0305 ms, SpMV total: 37.5945 ms, loop: 164.4981 ms
+SpMV FLOP per call: 393204, performance: 12.8744 GFLOP/s
+The relative error of the approximation is 9.994922e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 4.820149e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,1000,1000,1,37.594532,7.083456,164.498077,12.874367,9.994922e-01,4.820149e+01
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115490 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5555 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 10038 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2882 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 6934 microseconds 
+Timing - Allocating device memory. 		Elasped 140727 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 6502 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 14189 microseconds 
+Timing - Initializing memory on the host. 		Elasped 4232 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 6947 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.7449 ms, mean SpMV (excluding first): 0.3449 ms, SpMV total: 350.3224 ms, loop: 611.6048 ms
-SpMV FLOP per call: 6291444, performance: 18.2402 GFLOP/s
-The relative error of the approximation is 1.928978e+02
-RESULT,1048576,1000,1000,1,350.322357,5.744928,611.604797,18.240175,1.928978e+02
+First SpMV: 7.4526 ms, mean SpMV (excluding first): 0.3489 ms, SpMV total: 355.9581 ms, loop: 636.3127 ms
+SpMV FLOP per call: 6291444, performance: 18.0346 GFLOP/s
+The relative error of the approximation is 9.999683e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.928978e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,1000,1000,1,355.958099,7.452576,636.312683,18.034585,9.999683e-01,1.928978e+02
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 118346 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5394 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 11537 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2856 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5072 microseconds 
+Timing - Allocating device memory. 		Elasped 127975 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 7646 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 12322 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3179 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 4977 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.1814 ms, mean SpMV (excluding first): 0.3448 ms, SpMV total: 349.6492 ms, loop: 611.3187 ms
-SpMV FLOP per call: 6291444, performance: 18.2460 GFLOP/s
-The relative error of the approximation is 1.928978e+02
-RESULT,1048576,1000,1000,1,349.649231,5.181440,611.318726,18.245980,1.928978e+02
+First SpMV: 5.4559 ms, mean SpMV (excluding first): 0.3448 ms, SpMV total: 349.9246 ms, loop: 609.3859 ms
+SpMV FLOP per call: 6291444, performance: 18.2459 GFLOP/s
+The relative error of the approximation is 9.999683e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.928978e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,1000,1000,1,349.924591,5.455872,609.385864,18.245931,9.999683e-01,1.928978e+02
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116342 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5403 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 10191 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2782 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5438 microseconds 
+Timing - Allocating device memory. 		Elasped 120270 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 5762 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 10852 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3100 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 5050 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.2580 ms, mean SpMV (excluding first): 0.3452 ms, SpMV total: 350.1261 ms, loop: 611.8998 ms
-SpMV FLOP per call: 6291444, performance: 18.2248 GFLOP/s
-The relative error of the approximation is 1.928978e+02
-RESULT,1048576,1000,1000,1,350.126129,5.258016,611.899780,18.224801,1.928978e+02
+First SpMV: 7.7441 ms, mean SpMV (excluding first): 0.3449 ms, SpMV total: 352.2747 ms, loop: 612.2053 ms
+SpMV FLOP per call: 6291444, performance: 18.2427 GFLOP/s
+The relative error of the approximation is 9.999683e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.928978e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,1000,1000,1,352.274719,7.744096,612.205261,18.242654,9.999683e-01,1.928978e+02
 The X dimension of the grid is 1024 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 118813 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 384 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 18 microseconds 
+Timing - Allocating device memory. 		Elasped 116097 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 382 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 19 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 558 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 552 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 4.8512 ms, mean SpMV (excluding first): 0.0165 ms, SpMV total: 6.4800 ms, loop: 16.0545 ms
-SpMV FLOP per call: 6132, performance: 0.3727 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,1,6.479998,4.851168,16.054527,0.372702,1.018576e+01
+First SpMV: 5.4140 ms, mean SpMV (excluding first): 0.0161 ms, SpMV total: 7.0065 ms, loop: 16.6817 ms
+SpMV FLOP per call: 6132, performance: 0.3812 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,1,7.006464,5.414016,16.681696,0.381217,9.893186e-01,1.018576e+01
 The X dimension of the grid is 1024 
 The number of time steps to perform is 1000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115853 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 471 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 20 microseconds 
+Timing - Allocating device memory. 		Elasped 119700 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 384 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 19 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 485 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 576 microseconds 
 Iterations performed: 1000 (requested 1000)
-First SpMV: 5.1302 ms, mean SpMV (excluding first): 0.0160 ms, SpMV total: 21.0999 ms, loop: 142.3258 ms
-SpMV FLOP per call: 6132, performance: 0.3836 GFLOP/s
-The relative error of the approximation is 5.829536e+00
-RESULT,1024,1000,1000,1,21.099945,5.130240,142.325760,0.383593,5.829536e+00
+First SpMV: 5.6295 ms, mean SpMV (excluding first): 0.0164 ms, SpMV total: 21.9899 ms, loop: 143.9915 ms
+SpMV FLOP per call: 6132, performance: 0.3744 GFLOP/s
+The relative error of the approximation is 9.670242e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 5.829536e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,1000,1000,1,21.989902,5.629472,143.991486,0.374432,9.670242e-01,5.829536e+00
 The X dimension of the grid is 1024 
 The number of time steps to perform is 5000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116126 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 383 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 25 microseconds 
+Timing - Allocating device memory. 		Elasped 116964 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 413 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 21 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 538 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 487 microseconds 
 Iterations performed: 5000 (requested 5000)
-First SpMV: 4.9183 ms, mean SpMV (excluding first): 0.0158 ms, SpMV total: 83.8445 ms, loop: 717.1454 ms
-SpMV FLOP per call: 6132, performance: 0.3884 GFLOP/s
-The relative error of the approximation is 3.770096e+00
-RESULT,1024,5000,5000,1,83.844452,4.918272,717.145447,0.388387,3.770096e+00
+First SpMV: 5.2484 ms, mean SpMV (excluding first): 0.0173 ms, SpMV total: 91.5308 ms, loop: 733.8796 ms
+SpMV FLOP per call: 6132, performance: 0.3553 GFLOP/s
+The relative error of the approximation is 9.254986e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.770096e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,5000,5000,1,91.530838,5.248448,733.879639,0.355274,9.254986e-01,3.770096e+00
 The X dimension of the grid is 1024 
 The number of time steps to perform is 10000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116293 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 399 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 17 microseconds 
+Timing - Allocating device memory. 		Elasped 118999 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 433 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 18 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 521 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 531 microseconds 
 Iterations performed: 10000 (requested 10000)
-First SpMV: 4.8700 ms, mean SpMV (excluding first): 0.0158 ms, SpMV total: 163.0570 ms, loop: 1171.7457 ms
-SpMV FLOP per call: 6132, performance: 0.3876 GFLOP/s
-The relative error of the approximation is 3.067374e+00
-RESULT,1024,10000,10000,1,163.056992,4.870048,1171.745728,0.387604,3.067374e+00
+First SpMV: 4.7923 ms, mean SpMV (excluding first): 0.0165 ms, SpMV total: 169.8623 ms, loop: 1182.4991 ms
+SpMV FLOP per call: 6132, performance: 0.3714 GFLOP/s
+The relative error of the approximation is 8.932518e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.067374e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,10000,10000,1,169.862289,4.792288,1182.499146,0.371442,8.932518e-01,3.067374e+00
 The X dimension of the grid is 1024 
 The number of time steps to perform is 20000 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 131473 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 444 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 23 microseconds 
+Timing - Allocating device memory. 		Elasped 118204 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 401 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 19 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 165 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 532 microseconds 
 Iterations performed: 20000 (requested 20000)
-First SpMV: 6.5846 ms, mean SpMV (excluding first): 0.0199 ms, SpMV total: 404.3083 ms, loop: 2119.3413 ms
-SpMV FLOP per call: 6132, performance: 0.3083 GFLOP/s
-The relative error of the approximation is 2.446481e+00
-RESULT,1024,20000,20000,1,404.308319,6.584640,2119.341309,0.308339,2.446481e+00
+First SpMV: 5.3025 ms, mean SpMV (excluding first): 0.0164 ms, SpMV total: 333.7641 ms, loop: 1992.3079 ms
+SpMV FLOP per call: 6132, performance: 0.3734 GFLOP/s
+The relative error of the approximation is 8.457596e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 2.446481e+00 (||temp - exact|| / ||temp||)
+RESULT,1024,20000,20000,1,333.764069,5.302528,1992.307861,0.373358,8.457596e-01,2.446481e+00
 The X dimension of the grid is 1024 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 125227 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 495 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 27 microseconds 
-Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 223 microseconds 
+Timing - Allocating device memory. 		Elasped 120698 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 402 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 20 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 532 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 6.1542 ms, mean SpMV (excluding first): 0.0166 ms, SpMV total: 7.8014 ms, loop: 17.3989 ms
-SpMV FLOP per call: 6132, performance: 0.3686 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,1,7.801408,6.154240,17.398880,0.368553,1.018576e+01
+First SpMV: 5.4602 ms, mean SpMV (excluding first): 0.0167 ms, SpMV total: 7.1168 ms, loop: 16.9034 ms
+SpMV FLOP per call: 6132, performance: 0.3664 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,1,7.116834,5.460160,16.903423,0.366438,9.893186e-01,1.018576e+01
 The X dimension of the grid is 1024 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 118289 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 374 microseconds 
+Timing - Allocating device memory. 		Elasped 117689 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 417 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 4.9113 ms, mean SpMV (excluding first): 0.0168 ms, SpMV total: 6.5792 ms, loop: 16.3471 ms
-SpMV FLOP per call: 6132, performance: 0.3640 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,0,6.579167,4.911296,16.347073,0.363978,1.018576e+01
+First SpMV: 5.0659 ms, mean SpMV (excluding first): 0.0168 ms, SpMV total: 6.7283 ms, loop: 16.4703 ms
+SpMV FLOP per call: 6132, performance: 0.3652 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,0,6.728288,5.065856,16.470337,0.365169,9.893186e-01,1.018576e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115156 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 499 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 834 microseconds 
+Timing - Allocating device memory. 		Elasped 127121 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 496 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 853 microseconds 
+Timing - Initializing memory on the host. 		Elasped 134 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 962 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 4.9869 ms, mean SpMV (excluding first): 0.0283 ms, SpMV total: 7.7837 ms, loop: 17.4415 ms
+SpMV FLOP per call: 393204, performance: 13.9185 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,1,7.783744,4.986944,17.441471,13.918476,9.998339e-01,8.235111e+01
+The X dimension of the grid is 65536 
+The number of time steps to perform is 100 
+Prefetching requested: 0 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 121519 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1355 microseconds 
+Timing - Initializing memory on the host. 		Elasped 138 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 5.8941 ms, mean SpMV (excluding first): 0.0302 ms, SpMV total: 8.8830 ms, loop: 18.2425 ms
+SpMV FLOP per call: 393204, performance: 13.0239 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,0,8.883039,5.894144,18.242529,13.023940,9.998339e-01,8.235111e+01
+The X dimension of the grid is 1048576 
+The number of time steps to perform is 100 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 115910 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 5923 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 10470 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2866 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 4975 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 5.1221 ms, mean SpMV (excluding first): 0.3513 ms, SpMV total: 39.9021 ms, loop: 64.3278 ms
+SpMV FLOP per call: 6291444, performance: 17.9083 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,1,39.902122,5.122080,64.327843,17.908343,9.999896e-01,3.294557e+02
+The X dimension of the grid is 1048576 
+The number of time steps to perform is 100 
+Prefetching requested: 0 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 128427 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 16111 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2949 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 17.5411 ms, mean SpMV (excluding first): 0.3566 ms, SpMV total: 52.8479 ms, loop: 78.9036 ms
+SpMV FLOP per call: 6291444, performance: 17.6412 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,0,52.847916,17.541121,78.903587,17.641165,9.999896e-01,3.294557e+02
+The X dimension of the grid is 16777216 
+The number of time steps to perform is 100 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 154803 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 105653 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 215277 microseconds 
+Timing - Initializing memory on the host. 		Elasped 60078 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 73759 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 11.9606 ms, mean SpMV (excluding first): 5.4748 ms, SpMV total: 553.9654 ms, loop: 796.6924 ms
+SpMV FLOP per call: 100663284, performance: 18.3867 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,1,553.965393,11.960608,796.692444,18.386675,9.999994e-01,1.317836e+03
+The X dimension of the grid is 16777216 
+The number of time steps to perform is 100 
+Prefetching requested: 0 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 139438 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 336907 microseconds 
+Timing - Initializing memory on the host. 		Elasped 61196 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 287.8237 ms, mean SpMV (excluding first): 5.4676 ms, SpMV total: 829.1182 ms, loop: 1066.2662 ms
+SpMV FLOP per call: 100663284, performance: 18.4108 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,0,829.118225,287.823669,1066.266235,18.410799,9.999994e-01,1.317836e+03
+The X dimension of the grid is 1024 
+The number of time steps to perform is 100 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 119467 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 420 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 21 microseconds 
+Timing - Initializing memory on the host. 		Elasped 1 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 553 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 5.3625 ms, mean SpMV (excluding first): 0.0166 ms, SpMV total: 7.0060 ms, loop: 16.7865 ms
+SpMV FLOP per call: 6132, performance: 0.3694 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,1,7.006017,5.362464,16.786528,0.369363,9.893186e-01,1.018576e+01
+The X dimension of the grid is 1024 
+The number of time steps to perform is 100 
+Prefetching requested: 0 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 117317 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 423 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2 microseconds 
+Iterations performed: 100 (requested 100)
+First SpMV: 5.5767 ms, mean SpMV (excluding first): 0.0168 ms, SpMV total: 7.2406 ms, loop: 17.0761 ms
+SpMV FLOP per call: 6132, performance: 0.3648 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,0,7.240608,5.576704,17.076096,0.364846,9.893186e-01,1.018576e+01
+The X dimension of the grid is 65536 
+The number of time steps to perform is 100 
+Prefetching requested: 1 
+cudaDevAttrConcurrentManagedAccess = 1 
+Timing - Allocating device memory. 		Elasped 122573 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 452 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 881 microseconds 
 Timing - Initializing memory on the host. 		Elasped 126 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 1020 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 1101 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 4.7184 ms, mean SpMV (excluding first): 0.0277 ms, SpMV total: 7.4627 ms, loop: 17.0746 ms
-SpMV FLOP per call: 393204, performance: 14.1848 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,1,7.462687,4.718400,17.074593,14.184815,8.235111e+01
+First SpMV: 5.2285 ms, mean SpMV (excluding first): 0.0276 ms, SpMV total: 7.9610 ms, loop: 18.2055 ms
+SpMV FLOP per call: 393204, performance: 14.2464 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,1,7.960962,5.228544,18.205536,14.246428,9.998339e-01,8.235111e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 125357 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 1472 microseconds 
+Timing - Allocating device memory. 		Elasped 126106 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1399 microseconds 
 Timing - Initializing memory on the host. 		Elasped 140 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 6.0334 ms, mean SpMV (excluding first): 0.0307 ms, SpMV total: 9.0741 ms, loop: 18.3056 ms
-SpMV FLOP per call: 393204, performance: 12.8020 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,0,9.074112,6.033408,18.305632,12.802035,8.235111e+01
+First SpMV: 6.3201 ms, mean SpMV (excluding first): 0.0313 ms, SpMV total: 9.4223 ms, loop: 19.1573 ms
+SpMV FLOP per call: 393204, performance: 12.5482 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,0,9.422338,6.320128,19.157312,12.548216,9.998339e-01,8.235111e+01
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 117306 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5431 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 10132 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2801 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5137 microseconds 
+Timing - Allocating device memory. 		Elasped 116389 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 5483 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 10636 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3041 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 5047 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 4.9756 ms, mean SpMV (excluding first): 0.3520 ms, SpMV total: 39.8216 ms, loop: 64.1805 ms
-SpMV FLOP per call: 6291444, performance: 17.8745 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,1,39.821606,4.975616,64.180450,17.874452,3.294557e+02
+First SpMV: 5.4682 ms, mean SpMV (excluding first): 0.3515 ms, SpMV total: 40.2703 ms, loop: 64.8216 ms
+SpMV FLOP per call: 6291444, performance: 17.8970 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,1,40.270271,5.468160,64.821602,17.896987,9.999896e-01,3.294557e+02
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 129511 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 15903 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2833 microseconds 
+Timing - Allocating device memory. 		Elasped 126480 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 16573 microseconds 
+Timing - Initializing memory on the host. 		Elasped 3077 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 16.7585 ms, mean SpMV (excluding first): 0.3553 ms, SpMV total: 51.9371 ms, loop: 76.8263 ms
-SpMV FLOP per call: 6291444, performance: 17.7054 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,0,51.937145,16.758465,76.826271,17.705410,3.294557e+02
+First SpMV: 17.1963 ms, mean SpMV (excluding first): 0.3545 ms, SpMV total: 52.2913 ms, loop: 77.1210 ms
+SpMV FLOP per call: 6291444, performance: 17.7476 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,0,52.291302,17.196257,77.121025,17.747603,9.999896e-01,3.294557e+02
 The X dimension of the grid is 16777216 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 137691 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 86353 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 167739 microseconds 
-Timing - Initializing memory on the host. 		Elasped 45548 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 69011 microseconds 
+Timing - Allocating device memory. 		Elasped 133055 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 88719 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 174837 microseconds 
+Timing - Initializing memory on the host. 		Elasped 49737 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 69856 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 9.4884 ms, mean SpMV (excluding first): 5.4726 ms, SpMV total: 551.2759 ms, loop: 788.4623 ms
-SpMV FLOP per call: 100663284, performance: 18.3940 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,1,551.275879,9.488384,788.462280,18.394049,1.317836e+03
+First SpMV: 9.7014 ms, mean SpMV (excluding first): 5.4805 ms, SpMV total: 552.2740 ms, loop: 789.5009 ms
+SpMV FLOP per call: 100663284, performance: 18.3674 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,1,552.273987,9.701376,789.500916,18.367431,9.999994e-01,1.317836e+03
 The X dimension of the grid is 16777216 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115395 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 253260 microseconds 
-Timing - Initializing memory on the host. 		Elasped 56109 microseconds 
+Timing - Allocating device memory. 		Elasped 113695 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 264111 microseconds 
+Timing - Initializing memory on the host. 		Elasped 51802 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 190.7016 ms, mean SpMV (excluding first): 5.4926 ms, SpMV total: 734.4707 ms, loop: 971.5961 ms
-SpMV FLOP per call: 100663284, performance: 18.3270 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,0,734.470703,190.701599,971.596069,18.327016,1.317836e+03
+First SpMV: 196.1192 ms, mean SpMV (excluding first): 5.4701 ms, SpMV total: 737.6591 ms, loop: 974.1932 ms
+SpMV FLOP per call: 100663284, performance: 18.4025 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,0,737.659058,196.119171,974.193176,18.402457,9.999994e-01,1.317836e+03
 The X dimension of the grid is 1024 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 115654 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 388 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 18 microseconds 
+Timing - Allocating device memory. 		Elasped 114033 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 459 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 23 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 519 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 521 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 5.1264 ms, mean SpMV (excluding first): 0.0157 ms, SpMV total: 6.6822 ms, loop: 15.9861 ms
-SpMV FLOP per call: 6132, performance: 0.3902 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,1,6.682208,5.126400,15.986112,0.390195,1.018576e+01
+First SpMV: 5.1241 ms, mean SpMV (excluding first): 0.0157 ms, SpMV total: 6.6748 ms, loop: 16.0825 ms
+SpMV FLOP per call: 6132, performance: 0.3915 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,1,6.674784,5.124064,16.082527,0.391475,9.893186e-01,1.018576e+01
 The X dimension of the grid is 1024 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116024 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 370 microseconds 
+Timing - Allocating device memory. 		Elasped 114616 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 427 microseconds 
 Timing - Initializing memory on the host. 		Elasped 1 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 4.9642 ms, mean SpMV (excluding first): 0.0162 ms, SpMV total: 6.5635 ms, loop: 15.9808 ms
-SpMV FLOP per call: 6132, performance: 0.3796 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,0,6.563488,4.964192,15.980768,0.379584,1.018576e+01
+First SpMV: 5.1903 ms, mean SpMV (excluding first): 0.0171 ms, SpMV total: 6.8787 ms, loop: 16.4734 ms
+SpMV FLOP per call: 6132, performance: 0.3595 GFLOP/s
+The relative error of the approximation is 9.893186e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.018576e+01 (||temp - exact|| / ||temp||)
+RESULT,1024,100,100,0,6.878685,5.190272,16.473375,0.359549,9.893186e-01,1.018576e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 116523 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 518 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 1089 microseconds 
-Timing - Initializing memory on the host. 		Elasped 193 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5549 microseconds 
+Timing - Allocating device memory. 		Elasped 121397 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 470 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 822 microseconds 
+Timing - Initializing memory on the host. 		Elasped 126 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 999 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 6.9311 ms, mean SpMV (excluding first): 0.0313 ms, SpMV total: 10.0321 ms, loop: 21.2904 ms
-SpMV FLOP per call: 393204, performance: 12.5531 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,1,10.032128,6.931136,21.290400,12.553142,8.235111e+01
+First SpMV: 4.9009 ms, mean SpMV (excluding first): 0.0273 ms, SpMV total: 7.6046 ms, loop: 17.4449 ms
+SpMV FLOP per call: 393204, performance: 14.3975 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,1,7.604608,4.900864,17.444864,14.397518,9.998339e-01,8.235111e+01
 The X dimension of the grid is 65536 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 117361 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 1402 microseconds 
-Timing - Initializing memory on the host. 		Elasped 136 microseconds 
+Timing - Allocating device memory. 		Elasped 114559 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 1299 microseconds 
+Timing - Initializing memory on the host. 		Elasped 121 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 6.0477 ms, mean SpMV (excluding first): 0.0307 ms, SpMV total: 9.0889 ms, loop: 18.1886 ms
-SpMV FLOP per call: 393204, performance: 12.8001 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,0,9.088898,6.047744,18.188576,12.800140,8.235111e+01
+First SpMV: 6.3802 ms, mean SpMV (excluding first): 0.0305 ms, SpMV total: 9.4000 ms, loop: 18.7509 ms
+SpMV FLOP per call: 393204, performance: 12.8906 GFLOP/s
+The relative error of the approximation is 9.998339e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 8.235111e+01 (||temp - exact|| / ||temp||)
+RESULT,65536,100,100,0,9.399969,6.380160,18.750879,12.890614,9.998339e-01,8.235111e+01
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 117630 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5448 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 10242 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2835 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5045 microseconds 
+Timing - Allocating device memory. 		Elasped 115094 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 5580 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 10655 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2854 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 4986 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 5.0508 ms, mean SpMV (excluding first): 0.3435 ms, SpMV total: 39.0603 ms, loop: 62.9239 ms
-SpMV FLOP per call: 6291444, performance: 18.3141 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,1,39.060322,5.050784,62.923904,18.314068,3.294557e+02
+First SpMV: 5.1622 ms, mean SpMV (excluding first): 0.3447 ms, SpMV total: 39.2852 ms, loop: 62.8415 ms
+SpMV FLOP per call: 6291444, performance: 18.2532 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,1,39.285248,5.162208,62.841473,18.253150,9.999896e-01,3.294557e+02
 The X dimension of the grid is 1048576 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 136442 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 15822 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2833 microseconds 
+Timing - Allocating device memory. 		Elasped 124651 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 16185 microseconds 
+Timing - Initializing memory on the host. 		Elasped 2917 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 17.2810 ms, mean SpMV (excluding first): 0.3554 ms, SpMV total: 52.4647 ms, loop: 77.1410 ms
-SpMV FLOP per call: 6291444, performance: 17.7029 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,0,52.464722,17.281025,77.140991,17.702886,3.294557e+02
+First SpMV: 16.7462 ms, mean SpMV (excluding first): 0.3528 ms, SpMV total: 51.6759 ms, loop: 75.9534 ms
+SpMV FLOP per call: 6291444, performance: 17.8316 GFLOP/s
+The relative error of the approximation is 9.999896e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 3.294557e+02 (||temp - exact|| / ||temp||)
+RESULT,1048576,100,100,0,51.675900,16.746241,75.953377,17.831637,9.999896e-01,3.294557e+02
 The X dimension of the grid is 16777216 
 The number of time steps to perform is 100 
 Prefetching requested: 1 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 131160 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 87352 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 166966 microseconds 
-Timing - Initializing memory on the host. 		Elasped 45755 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 68760 microseconds 
+Timing - Allocating device memory. 		Elasped 134059 microseconds 
+Timing - Prefetching GPU memory to the host. 		Elasped 89188 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 171829 microseconds 
+Timing - Initializing memory on the host. 		Elasped 50397 microseconds 
+Timing - Prefetching GPU memory to the device. 		Elasped 69151 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 9.4863 ms, mean SpMV (excluding first): 5.5081 ms, SpMV total: 554.7917 ms, loop: 792.6646 ms
-SpMV FLOP per call: 100663284, performance: 18.2754 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,1,554.791748,9.486336,792.664612,18.275382,1.317836e+03
+First SpMV: 9.4430 ms, mean SpMV (excluding first): 5.4765 ms, SpMV total: 551.6138 ms, loop: 789.2025 ms
+SpMV FLOP per call: 100663284, performance: 18.3810 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,1,551.613831,9.443040,789.202454,18.381044,9.999994e-01,1.317836e+03
 The X dimension of the grid is 16777216 
 The number of time steps to perform is 100 
 Prefetching requested: 0 
 cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 130681 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 248510 microseconds 
-Timing - Initializing memory on the host. 		Elasped 45419 microseconds 
+Timing - Allocating device memory. 		Elasped 152093 microseconds 
+Timing - Initializing the sparse matrix on the host. 		Elasped 317220 microseconds 
+Timing - Initializing memory on the host. 		Elasped 59204 microseconds 
 Iterations performed: 100 (requested 100)
-First SpMV: 200.2477 ms, mean SpMV (excluding first): 5.5000 ms, SpMV total: 744.7459 ms, loop: 985.7692 ms
-SpMV FLOP per call: 100663284, performance: 18.3025 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,0,744.745911,200.247681,985.769165,18.302475,1.317836e+03
-The X dimension of the grid is 1024 
-The number of time steps to perform is 100 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 131395 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 458 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 24 microseconds 
-Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 420 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 6.7130 ms, mean SpMV (excluding first): 0.0195 ms, SpMV total: 8.6463 ms, loop: 19.6865 ms
-SpMV FLOP per call: 6132, performance: 0.3140 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,1,8.646275,6.713024,19.686497,0.314014,1.018576e+01
-The X dimension of the grid is 1024 
-The number of time steps to perform is 100 
-Prefetching requested: 0 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 150574 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 437 microseconds 
-Timing - Initializing memory on the host. 		Elasped 1 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 6.9140 ms, mean SpMV (excluding first): 0.0195 ms, SpMV total: 8.8428 ms, loop: 19.9472 ms
-SpMV FLOP per call: 6132, performance: 0.3147 GFLOP/s
-The relative error of the approximation is 1.018576e+01
-RESULT,1024,100,100,0,8.842786,6.913952,19.947231,0.314733,1.018576e+01
-The X dimension of the grid is 65536 
-The number of time steps to perform is 100 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 134140 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 527 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 957 microseconds 
-Timing - Initializing memory on the host. 		Elasped 173 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 1715 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 7.0738 ms, mean SpMV (excluding first): 0.0320 ms, SpMV total: 10.2438 ms, loop: 22.1086 ms
-SpMV FLOP per call: 393204, performance: 12.2800 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,1,10.243772,7.073792,22.108608,12.279952,8.235111e+01
-The X dimension of the grid is 65536 
-The number of time steps to perform is 100 
-Prefetching requested: 0 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 138583 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 1643 microseconds 
-Timing - Initializing memory on the host. 		Elasped 176 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 8.0016 ms, mean SpMV (excluding first): 0.0352 ms, SpMV total: 11.4898 ms, loop: 22.6825 ms
-SpMV FLOP per call: 393204, performance: 11.1597 GFLOP/s
-The relative error of the approximation is 8.235111e+01
-RESULT,65536,100,100,0,11.489759,8.001568,22.682495,11.159707,8.235111e+01
-The X dimension of the grid is 1048576 
-The number of time steps to perform is 100 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 127410 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 5583 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 10530 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2844 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 5003 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 5.0636 ms, mean SpMV (excluding first): 0.3516 ms, SpMV total: 39.8731 ms, loop: 64.1955 ms
-SpMV FLOP per call: 6291444, performance: 17.8932 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,1,39.873093,5.063584,64.195457,17.893184,3.294557e+02
-The X dimension of the grid is 1048576 
-The number of time steps to perform is 100 
-Prefetching requested: 0 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 131952 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 15668 microseconds 
-Timing - Initializing memory on the host. 		Elasped 2863 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 16.3122 ms, mean SpMV (excluding first): 0.3573 ms, SpMV total: 51.6815 ms, loop: 76.6711 ms
-SpMV FLOP per call: 6291444, performance: 17.6100 GFLOP/s
-The relative error of the approximation is 3.294557e+02
-RESULT,1048576,100,100,0,51.681503,16.312223,76.671104,17.609999,3.294557e+02
-The X dimension of the grid is 16777216 
-The number of time steps to perform is 100 
-Prefetching requested: 1 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 139920 microseconds 
-Timing - Prefetching GPU memory to the host. 		Elasped 85326 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 166704 microseconds 
-Timing - Initializing memory on the host. 		Elasped 46151 microseconds 
-Timing - Prefetching GPU memory to the device. 		Elasped 68699 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 9.5187 ms, mean SpMV (excluding first): 5.4798 ms, SpMV total: 552.0222 ms, loop: 789.3443 ms
-SpMV FLOP per call: 100663284, performance: 18.3698 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,1,552.022217,9.518688,789.344299,18.369770,1.317836e+03
-The X dimension of the grid is 16777216 
-The number of time steps to perform is 100 
-Prefetching requested: 0 
-cudaDevAttrConcurrentManagedAccess = 1 
-Timing - Allocating device memory. 		Elasped 121655 microseconds 
-Timing - Initializing the sparse matrix on the host. 		Elasped 250977 microseconds 
-Timing - Initializing memory on the host. 		Elasped 45335 microseconds 
-Iterations performed: 100 (requested 100)
-First SpMV: 204.0831 ms, mean SpMV (excluding first): 5.5053 ms, SpMV total: 749.1082 ms, loop: 986.6048 ms
-SpMV FLOP per call: 100663284, performance: 18.2848 GFLOP/s
-The relative error of the approximation is 1.317836e+03
-RESULT,16777216,100,100,0,749.108154,204.083130,986.604797,18.284784,1.317836e+03
+First SpMV: 291.9485 ms, mean SpMV (excluding first): 5.4810 ms, SpMV total: 834.5630 ms, loop: 1077.9246 ms
+SpMV FLOP per call: 100663284, performance: 18.3660 GFLOP/s
+The relative error of the approximation is 9.999994e-01 (||temp - exact|| / ||exact||, official)
+The relative error with the template's ||temp|| denominator is 1.317836e+03 (||temp - exact|| / ||temp||)
+RESULT,16777216,100,100,0,834.562988,291.948547,1077.924561,18.366015,9.999994e-01,1.317836e+03

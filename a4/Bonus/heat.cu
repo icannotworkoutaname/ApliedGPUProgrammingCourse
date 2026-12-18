@@ -111,7 +111,8 @@ int main(int argc, char **argv)
   double zero = 0;                 // Zero constant
   double one = 1;                  // One constant
   double norm;                     // Variable for norm values
-  double error;                    // Variable for storing the relative error
+  double error;                    // Official relative error: ||temp - exact|| / ||exact||
+  double errorTmpl;                // Template-comment variant: ||temp - exact|| / ||temp||
   double tempLeft = 200.;          // Left heat source applied to the rod
   double tempRight = 300.;         // Right heat source applied to the rod
   cublasHandle_t cublasHandle;     // cuBLAS handle
@@ -280,18 +281,26 @@ int main(int argc, char **argv)
   thrust::device_ptr<double> thrustPtr(tmp);
   thrust::sequence(thrustPtr, thrustPtr + dimX, tempLeft, (tempRight - tempLeft) / (dimX - 1));
 
-  // Calculate the relative approximation error:
-  one = -1;
-  // tmp = -temp + tmp  (= exact - temp)
-  cublasCheck(cublasDaxpy(cublasHandle, dimX, &one, temp, 1, tmp, 1));
-  // || tmp || = norm of the absolute error
+  // The official PDF defines the relative error as ||temp - exact|| / ||exact||,
+  // while the template's commented code divides by ||temp||. Compute both.
+  // First take ||tmp|| = ||exact|| before overwriting tmp with the error.
   cublasCheck(cublasDnrm2(cublasHandle, dimX, tmp, 1, &norm));
-  error = norm;
-  // || temp ||
-  cublasCheck(cublasDnrm2(cublasHandle, dimX, temp, 1, &norm));
+  double exactNorm = norm;
 
-  // Calculate the relative error: ||exact - temp|| / ||temp||
-  error = error / norm;
+  // tmp = -temp + tmp  (= exact - temp) and ||tmp|| = ||exact - temp||
+  one = -1;
+  cublasCheck(cublasDaxpy(cublasHandle, dimX, &one, temp, 1, tmp, 1));
+  cublasCheck(cublasDnrm2(cublasHandle, dimX, tmp, 1, &norm));
+  double absError = norm;
+
+  // ||temp|| (the denominator used by the template's commented code)
+  cublasCheck(cublasDnrm2(cublasHandle, dimX, temp, 1, &norm));
+  double tempNorm = norm;
+
+  // Official relative error: ||temp - exact|| / ||exact||
+  error = absError / exactNorm;
+  // Template-comment variant: ||temp - exact|| / ||temp||
+  errorTmpl = absError / tempNorm;
 
   // Performance of one SpMV: nnz multiply-adds = 2*nnz FLOPs.
   // The first SpMV carries lazy-load/setup (and page-fault) cost, so the mean
@@ -305,12 +314,13 @@ int main(int argc, char **argv)
   printf("First SpMV: %.4f ms, mean SpMV (excluding first): %.4f ms, SpMV total: %.4f ms, loop: %.4f ms\n",
          firstSpmvMs, meanSpmvMs, spmvTimeMs, loopMs);
   printf("SpMV FLOP per call: %.0f, performance: %.4f GFLOP/s\n", flopsPerSpmv, gflops);
-  printf("The relative error of the approximation is %.6e\n", error);
+  printf("The relative error of the approximation is %.6e (||temp - exact|| / ||exact||, official)\n", error);
+  printf("The relative error with the template's ||temp|| denominator is %.6e (||temp - exact|| / ||temp||)\n", errorTmpl);
   // One machine-readable line for the scripts:
-  // RESULT,dimX,nsteps,iters,prefetch,spmv_ms_total,first_spmv_ms,loop_ms,gflops,rel_error
-  printf("RESULT,%d,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6e\n",
+  // RESULT,dimX,nsteps,iters,prefetch,spmv_ms_total,first_spmv_ms,loop_ms,gflops,rel_error,rel_error_tmpl
+  printf("RESULT,%d,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6e,%.6e\n",
          dimX, nsteps, iters, prefetchEnabled ? 1 : 0,
-         spmvTimeMs, firstSpmvMs, loopMs, gflops, error);
+         spmvTimeMs, firstSpmvMs, loopMs, gflops, error, errorTmpl);
 
   gpuCheck(cudaEventDestroy(spmvStart));
   gpuCheck(cudaEventDestroy(spmvStop));
